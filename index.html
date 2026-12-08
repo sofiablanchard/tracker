@@ -7,8 +7,8 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#151618" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f3f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0e10" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tracker">
@@ -19,13 +19,15 @@
 <title>Tracker</title>
 <style>
 :root {
-  --bg: #f6f6f4; --card: #ffffff; --text: #1b1c1e; --muted: #686c73; --line: #dcdde0;
-  --empty: #c3c6cb; --chip: #eef0f2; --danger: #b3261e; --r: 12px;
+  --bg: #f3f3f5; --card: #ffffff; --card2: #f0f0f3; --text: #141518; --muted: #6c6f77; --line: #e2e3e7;
+  --accent: #7466f0; --on-accent: #ffffff; --danger: #d43b3b; --dim-a: .15; --sel: rgba(120, 120, 130, .16);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 20px rgba(0, 0, 0, .05);
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #151618; --card: #1f2124; --text: #ecedef; --muted: #9a9ea6; --line: #34373c;
-    --empty: #50545b; --chip: #2a2d31; --danger: #ff8a80;
+    --bg: #0d0e10; --card: #16171a; --card2: #1d1e22; --text: #f1f1f3; --muted: #8b8e96; --line: #25272b;
+    --accent: #8b7df7; --danger: #ff7b7b; --dim-a: .17; --sel: rgba(255, 255, 255, .1); --shadow: none;
   }
 }
 * { box-sizing: border-box; }
@@ -34,166 +36,271 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
   font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  padding-bottom: calc(76px + env(safe-area-inset-bottom));
 }
-button, input, textarea, select { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-button:disabled { opacity: .35; cursor: default; }
-h1, h2, h3 { margin: 0; }
-h2 { font-size: 20px; margin: 8px 0 12px; }
-h3 { font-size: 15px; color: var(--muted); margin: 22px 0 10px; font-weight: 600; }
-main { max-width: 640px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px 16px; }
+button:disabled { cursor: default; }
+h1, h2, h3, p { margin: 0; }
+svg { display: block; }
+main { max-width: 640px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom)); }
 .muted { color: var(--muted); }
-.small { font-size: 14px; }
+.mono { font-family: var(--mono); }
 
-/* Bottom tabs */
-nav.tabs {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex;
-  background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
+/* Top bar and round buttons */
+.topbar { display: flex; align-items: center; gap: 10px; min-height: 56px; margin-bottom: 10px; }
+.topbar .title { flex: 1; min-width: 0; }
+.title h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.title .sub { font: 12px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 2px; }
+.round {
+  width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--card);
+  display: inline-flex; align-items: center; justify-content: center; color: var(--text); padding: 0;
 }
-nav.tabs button {
-  flex: 1; min-height: 58px; border: 0; background: none; color: var(--muted);
-  font-size: 15px; font-weight: 600; position: relative;
-}
-nav.tabs button[aria-selected="true"] { color: var(--text); }
-nav.tabs button[aria-selected="true"]::after {
-  content: ""; position: absolute; left: 30%; right: 30%; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--text);
-}
+.round svg { width: 20px; height: 20px; }
+.round.accent { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.round:disabled { opacity: .3; }
 
-/* Buttons */
-.btn {
-  min-height: 46px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line);
-  background: var(--chip); font-weight: 600;
+/* Floating view switcher */
+.switcher {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 10;
+  display: flex; gap: 4px; padding: 5px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card2); background: color-mix(in srgb, var(--card2) 82%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0, 0, 0, .22);
 }
-.btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
-.btn.danger { color: var(--danger); }
-.btn.danger-fill { background: var(--danger); border-color: var(--danger); color: var(--bg); }
-.btn.block { display: block; width: 100%; text-align: left; margin-bottom: 8px; }
-.icon-btn {
-  width: 48px; height: 48px; flex: none; border-radius: 12px; border: 1px solid var(--line);
-  background: var(--card); font-size: 26px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+.switcher button {
+  display: flex; align-items: center; gap: 7px; height: 46px; padding: 0 16px; border-radius: 999px; border: 0;
+  background: none; color: var(--muted); font-weight: 600; font-size: 14px;
 }
-.icon-btn.sm { width: 44px; height: 44px; font-size: 18px; }
-.icon-btn svg { width: 20px; height: 20px; }
+.switcher button svg { width: 19px; height: 19px; }
+.switcher button[aria-selected="true"] { background: var(--sel); color: var(--text); }
 
-/* Today */
-.datebar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.date-label { flex: 1; text-align: center; position: relative; padding: 4px 0; border-radius: 10px; cursor: pointer; }
-.date-label .d1 { display: block; font-size: 19px; font-weight: 700; }
-.date-label .d2 { display: block; font-size: 14px; color: var(--muted); }
-.date-label input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; }
-.jump { display: block; margin: -6px auto 14px; border: 0; background: none; color: var(--muted); text-decoration: underline; min-height: 36px; }
-.habit {
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 12px; margin-bottom: 10px; transition: box-shadow .3s;
+/* Habit colour pieces */
+.tile {
+  width: 44px; height: 44px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center;
+  background: rgba(var(--c-rgb), .16); color: var(--c-deep);
 }
-.habit.flash { box-shadow: 0 0 0 3px var(--c); }
-.habit-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.dot { width: 12px; height: 12px; border-radius: 3px; flex: none; background: var(--c); }
-.habit-name { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
-.habit-meta { font-weight: 400; color: var(--muted); font-size: 14px; }
-.note-btn.has { background: var(--c); border-color: var(--c); color: var(--ink); }
-.note-preview {
-  margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--chip); font-size: 14px;
-  white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-}
-.check-btn {
-  width: 100%; min-height: 54px; border-radius: 10px; border: 2px solid var(--line);
-  background: none; font-weight: 600; font-size: 17px;
-}
-.check-btn.on { background: var(--c); border-color: var(--c); color: var(--ink); }
-.stepper { display: flex; align-items: center; gap: 8px; }
-.stepper .icon-btn { width: 56px; height: 54px; background: var(--chip); }
-.stepper input {
-  width: 96px; height: 54px; text-align: center; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--bg); font-size: 22px; font-weight: 600;
-}
-.stepper input.set { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
-.stepper .of { color: var(--muted); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tile svg { width: 22px; height: 22px; }
+.tile.sm { width: 32px; height: 32px; border-radius: 10px; }
+.tile.sm svg { width: 17px; height: 17px; }
+.tile.lg { width: 60px; height: 60px; border-radius: 18px; }
+.tile.lg svg { width: 30px; height: 30px; }
+.tile.xl { width: 84px; height: 84px; border-radius: 50%; margin: 4px auto 12px; }
+.tile.xl svg { width: 38px; height: 38px; }
 .chip {
-  min-height: 46px; min-width: 56px; padding: 0 14px; border-radius: 23px;
-  border: 1px solid var(--line); background: var(--chip); font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 999px;
+  background: rgba(var(--c-rgb), .14); color: var(--c-deep); font: 600 13px var(--mono); white-space: nowrap;
 }
-.chip.on { background: var(--c); border-color: var(--c); color: var(--ink); font-weight: 700; }
-.chip.orphan { font-style: italic; }
-.empty-state { text-align: center; padding: 48px 16px; color: var(--muted); }
-.empty-state p { margin: 0 0 16px; }
+.chip svg { width: 14px; height: 14px; }
+@media (prefers-color-scheme: dark) {
+  .tile, .chip, .logbtn, .ic.on, .wt.z, .cd.z { color: var(--c-lite); }
+}
 
-/* History */
-.hist { overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 0 12px; }
-.hist-inner { display: inline-block; min-width: 100%; padding: 0 12px; }
-.hrow { display: flex; }
-.hrow > * { width: 26px; flex: none; }
-.mrow span { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: visible; height: 16px; }
-.drow span { font-size: 11px; color: var(--muted); text-align: center; height: 16px; }
-.drow span.wk { color: var(--text); }
-.drow span.today { color: var(--text); font-weight: 800; }
-.hlabel {
-  position: sticky; left: 12px; width: max-content; max-width: calc(100vw - 60px);
-  display: flex; align-items: center; gap: 8px; margin: 12px 0 5px; font-size: 14px; font-weight: 600;
+/* Habit cards */
+.hcard {
+  border-radius: 24px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--line); cursor: pointer;
+  background: linear-gradient(180deg, rgba(var(--c-rgb), .10), rgba(var(--c-rgb), .02) 70%), var(--card); box-shadow: var(--shadow);
 }
-.cell { height: 28px; border: 0; padding: 0; background: none; display: flex; align-items: center; justify-content: center; }
-.sq { width: 22px; height: 22px; border-radius: 5px; display: block; }
-.sq.empty { border: 1.5px solid var(--empty); }
-.sq.zero { border: 1.5px solid var(--c); }
-.cell.today .sq { outline: 2px solid var(--text); outline-offset: 1px; }
-.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 12px 2px 0; font-size: 14px; color: var(--muted); }
-.legend .sq { width: 16px; height: 16px; border-radius: 4px; display: inline-block; vertical-align: middle; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 8px; }
-.toggle input { width: 22px; height: 22px; }
+.hhead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.hinfo { flex: 1; min-width: 0; }
+.hname { font-weight: 650; font-size: 17px; overflow-wrap: anywhere; line-height: 1.25; }
+.hdesc { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; margin-top: 1px; }
+.hfoot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.logbtn {
+  width: 52px; height: 52px; flex: none; border-radius: 16px; padding: 0; position: relative;
+  border: 1.5px solid rgba(var(--c-rgb), .45); background: rgba(var(--c-rgb), .10); color: var(--c-deep);
+  display: flex; align-items: center; justify-content: center;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+}
+.logbtn svg { width: 24px; height: 24px; }
+.logbtn .ring { position: absolute; inset: 5px; width: auto; height: auto; }
+.logbtn .val { font: 700 13px var(--mono); max-width: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: relative; }
+.logbtn.on { background: var(--c); border-color: var(--c); color: var(--ink); }
+.logbtn.fill { background: rgba(var(--c-rgb), var(--a)); border-color: transparent; color: var(--text); }
+.logbtn.fill.ink { color: var(--ink); }
+
+/* Dot grids */
+.dots { display: grid; grid-template-rows: repeat(7, var(--d)); grid-auto-flow: column; grid-auto-columns: var(--d); gap: var(--g); --d: 10px; --g: 3px; justify-content: end; }
+.dots i { display: block; border-radius: 3px; background: rgba(var(--c-rgb), var(--a, 1)); }
+.dots i.e { background: rgba(var(--c-rgb), var(--dim-a)); }
+.dots i.z { background: rgba(var(--c-rgb), var(--dim-a)); box-shadow: inset 0 0 0 1.5px rgba(var(--c-rgb), .8); }
+.dots i.f { background: transparent; }
+.dots i.t { outline: 1.5px solid var(--text); outline-offset: 1px; }
+.bg-scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.bg-scroll::-webkit-scrollbar { display: none; }
+.bg { display: inline-grid; grid-template-columns: auto auto; column-gap: 6px; row-gap: 5px; --d: 13px; --g: 3px; }
+.bg .dots { --d: 13px; }
+.mrow { display: grid; grid-auto-flow: column; grid-auto-columns: var(--d); gap: var(--g); height: 14px; }
+.mrow span { font: 11px/14px var(--mono); color: var(--muted); white-space: nowrap; overflow: visible; }
+.wdays { display: grid; grid-template-rows: repeat(7, var(--d)); gap: var(--g); position: sticky; left: 0; z-index: 1; background: var(--card); padding-right: 4px; }
+.wdays span { font: 10px/1 var(--mono); color: var(--muted); display: flex; align-items: center; }
+
+/* Panels, stats, notes */
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.dhead { display: flex; gap: 14px; align-items: center; margin: 4px 0 16px; }
+.dhead h1 { font-size: 24px; font-weight: 750; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px; box-shadow: var(--shadow); min-width: 0; }
+.stat b { display: block; font: 700 24px var(--mono); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.stat span { color: var(--muted); font-size: 13px; }
+.lbl { display: block; font-size: 12px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 18px 2px 8px; }
+.note {
+  display: block; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line);
+  border-radius: 18px; padding: 12px 14px; margin-bottom: 8px;
+}
+.note .nd { font: 12px var(--mono); color: var(--muted); display: flex; align-items: center; gap: 7px; }
+.note .nd::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.note p { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.empty-note { display: flex; align-items: center; gap: 12px; }
+.empty-note .hinfo div:last-child { font-size: 14px; color: var(--muted); }
+
+/* Month calendar */
+.cal-head, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-head span { text-align: center; font: 12px var(--mono); color: var(--muted); padding-bottom: 8px; }
+.cd {
+  aspect-ratio: 1; border: 0; border-radius: 13px; background: transparent; padding: 0; color: var(--text);
+  font: 500 15px var(--mono); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+}
+.cd.v { background: rgba(var(--c-rgb), var(--a)); }
+.cd.ink { color: var(--ink); }
+.cd.z { box-shadow: inset 0 0 0 1.5px rgba(var(--c-rgb), .8); }
+.cd.out { opacity: .4; }
+.cd.t { outline: 2px solid var(--text); outline-offset: -2px; }
+.cd:disabled { opacity: .22; }
+.cd i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.cd i.no { visibility: hidden; }
+.cal-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.cal-foot .grow { flex: 1; }
+.pill {
+  height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card2);
+  font: 600 14px var(--mono); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+}
+.pill svg { width: 16px; height: 16px; }
+.hint { text-align: center; font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+/* Week grid */
+.wk-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.wk-nav .grow { flex: 1; }
+.wk-card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 4px 12px 8px; box-shadow: var(--shadow); }
+.wk-head, .wk-tiles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.wk-head { padding: 10px 0 8px; text-align: center; font: 12px var(--mono); color: var(--muted); }
+.wk-head b { display: block; font-size: 15px; color: var(--text); font-weight: 500; }
+.wk-head .t b { font-weight: 800; }
+.wk-row { padding: 10px 0 8px; border-top: 1px solid var(--line); }
+.wk-name {
+  display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; margin-bottom: 8px;
+  border: 0; background: none; padding: 0; text-align: left; max-width: 100%;
+}
+.wk-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wt {
+  aspect-ratio: 1; border: 0; border-radius: 12px; padding: 0; position: relative; color: var(--text);
+  background: rgba(var(--c-rgb), var(--dim-a)); font: 700 12px var(--mono);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+}
+.wt svg { width: 20px; height: 20px; }
+.wt.v { background: rgba(var(--c-rgb), var(--a)); }
+.wt.ink { color: var(--ink); }
+.wt.z { box-shadow: inset 0 0 0 1.5px rgba(var(--c-rgb), .8); color: var(--c-deep); }
+.wt.t { outline: 2px solid var(--text); outline-offset: 2px; }
+.wt:disabled { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.wt .nd { position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.wt .tx { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
 
 /* Settings */
-.list { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-.item { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; }
+.list { background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); }
+.item { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 12px; }
 .item + .item { border-top: 1px solid var(--line); }
-.item .grow { flex: 1; min-width: 0; }
-.item .name { font-weight: 600; overflow-wrap: anywhere; }
-.item .sub { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.item .hinfo .sub { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.item .hinfo .name { font-weight: 600; overflow-wrap: anywhere; }
 .item .acts { display: flex; gap: 6px; }
-.add-btn { width: 100%; margin-top: 10px; }
-.backup-line { margin: 4px 0 12px; font-size: 14px; color: var(--muted); }
+.item .round { width: 40px; height: 40px; }
+.item .round svg { width: 18px; height: 18px; }
+.btn {
+  min-height: 46px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--line);
+  background: var(--card2); font-weight: 600;
+}
+.btn.accent { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.danger { color: var(--danger); }
+.btn.danger-fill { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.wide { width: 100%; min-height: 54px; border-radius: 999px; font-size: 17px; }
+.btn.row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin-bottom: 8px; background: var(--card); min-height: 54px; border-radius: 16px; }
+.btn.row svg { width: 20px; height: 20px; color: var(--muted); }
+.backup-line { margin: 0 2px 10px; font-size: 14px; color: var(--muted); }
 .backup-line.warn { color: var(--danger); }
-.footnote { margin-top: 28px; font-size: 13px; color: var(--muted); }
+.footnote { margin-top: 24px; font-size: 13px; color: var(--muted); text-align: center; }
+.empty { text-align: center; padding: 40px 20px; }
+.empty p { color: var(--muted); margin: 8px 0 18px; }
+.empty .big { width: 64px; height: 64px; margin: 0 auto; color: var(--accent); }
 
-/* Dialogs */
-dialog.modal {
-  border: 0; border-radius: 16px; padding: 0; width: min(560px, calc(100% - 24px));
-  max-height: calc(100% - 40px); background: var(--card); color: var(--text);
+/* Sheets and dialogs */
+dialog { color: var(--text); }
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+dialog.sheet {
+  border: 0; padding: 0 0 env(safe-area-inset-bottom); margin: auto auto 0; width: 100%; max-width: 560px;
+  max-height: 92dvh; border-radius: 26px 26px 0 0; background: var(--card); overflow-y: auto;
 }
-dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
-.modal-body { padding: 18px; }
-.modal-body h2 { margin-top: 0; }
-.msg { margin: 0; white-space: pre-line; }
-.modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 18px; }
-.modal-actions .spacer { flex: 1; }
-.field { display: block; margin: 14px 0; }
-.field > span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
-.field input[type=text], .field input[type=number], .field textarea {
-  width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+dialog.sheet[open] { animation: rise .22s ease-out; }
+@keyframes rise { from { transform: translateY(40px); opacity: .5; } }
+@media (min-width: 600px) { dialog.sheet { margin: auto; border-radius: 26px; } }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 8px auto 2px; }
+.sheet-body { padding: 8px 18px 20px; }
+.sheet-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.sheet-top h2 { flex: 1; font-size: 19px; text-align: center; }
+.sheet-sub { font: 12px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+dialog.modal { border: 0; border-radius: 20px; padding: 0; width: min(440px, calc(100% - 32px)); background: var(--card); }
+.modal-body { padding: 20px; }
+.msg { white-space: pre-line; }
+.actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 18px; }
+.inp {
+  width: 100%; min-height: 50px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card2);
 }
-.field textarea { min-height: 120px; resize: vertical; }
+textarea.inp { min-height: 96px; resize: vertical; }
 .row2 { display: flex; gap: 10px; }
-.row2 .field { flex: 1; }
-.seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.seg label { flex: 1; min-height: 46px; display: flex; align-items: center; justify-content: center; position: relative; font-weight: 600; }
-.seg label + label { border-left: 1px solid var(--line); }
+.row2 > div { flex: 1; }
+.seg { display: flex; padding: 4px; gap: 4px; border-radius: 16px; background: var(--card2); border: 1px solid var(--line); }
+.seg label { flex: 1; min-height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; position: relative; font-weight: 600; color: var(--muted); }
 .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.seg label:has(input:checked) { background: var(--text); color: var(--bg); }
-.seg.disabled { opacity: .5; }
-.swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.swatch { width: 40px; height: 40px; border-radius: 10px; border: 0; }
-.swatch.on { outline: 3px solid var(--text); outline-offset: 2px; }
-.swatches input[type=color] { width: 48px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: none; padding: 2px; }
-.err { color: var(--danger); margin: 10px 0 0; font-size: 14px; }
-.hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.seg label:has(input:checked) { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+.seg.locked { opacity: .55; }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; max-height: 196px; overflow-y: auto; padding: 6px; border-radius: 16px; background: var(--card2); }
+.ic { aspect-ratio: 1; border: 0; border-radius: 12px; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; padding: 0; }
+.ic svg { width: 22px; height: 22px; }
+.ic.on { background: rgba(var(--c-rgb), .2); color: var(--c-deep); }
+.colors { display: grid; grid-template-columns: repeat(7, 1fr); gap: 9px; }
+.sw { aspect-ratio: 1; border-radius: 12px; border: 0; padding: 0; }
+.sw.on { outline: 3px solid var(--text); outline-offset: 2px; }
+.err { color: var(--danger); margin-top: 10px; font-size: 14px; }
+.hint-s { font-size: 13px; color: var(--muted); margin-top: 6px; text-align: center; }
+.textlinks { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.textlinks button { border: 0; background: none; min-height: 44px; padding: 0 12px; font-weight: 600; color: var(--muted); }
+.textlinks .danger { color: var(--danger); }
+.bigcheck {
+  width: 100%; min-height: 58px; border-radius: 16px; border: 1.5px solid rgba(var(--c-rgb), .45); background: rgba(var(--c-rgb), .1);
+  font-weight: 650; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.bigcheck svg { width: 22px; height: 22px; }
+.bigcheck.on { background: var(--c); border-color: var(--c); color: var(--ink); }
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper .round { width: 54px; height: 54px; border-radius: 16px; background: var(--card2); }
+.stepper input {
+  flex: 1; min-width: 0; height: 54px; text-align: center; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--card2); font: 700 22px var(--mono);
+}
+.stepper .of { font: 14px var(--mono); color: var(--muted); white-space: nowrap; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt {
+  min-height: 46px; min-width: 60px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line);
+  background: var(--card2); font: 600 15px var(--mono);
+}
+.opt.on { background: rgba(var(--c-rgb), var(--a)); border-color: transparent; }
+.opt.on.ink { color: var(--ink); }
+.opt.orphan { font-style: italic; }
+.clear { display: block; margin: 8px auto 0; border: 0; background: none; color: var(--muted); min-height: 40px; text-decoration: underline; }
 
 #toast {
-  position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
-  background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 15px;
-  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: calc(100% - 32px); z-index: 20;
+  position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 30;
+  background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 15px;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: calc(100% - 32px);
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -201,27 +308,99 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 </head>
 <body>
 <main id="view"></main>
-<nav class="tabs" role="tablist">
-  <button type="button" role="tab" data-tab="today">Today</button>
-  <button type="button" role="tab" data-tab="history">History</button>
-  <button type="button" role="tab" data-tab="settings">Settings</button>
-</nav>
+<nav class="switcher" role="tablist"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="restore-file" accept="application/json,.json" class="sr" tabindex="-1" aria-hidden="true">
 
 <script>
 'use strict';
 
-/* ---------- Constants and small helpers ---------- */
+/* ---------- Constants ---------- */
 
 const KEY = 'tracker.v1';
-const PALETTE = ['#3b7a57', '#2f5d8a', '#5b3f8c', '#b4562b', '#a33b5c', '#2c7c80', '#8a6d1f', '#5c6670'];
-const TYPES = { check: 'Checkbox', number: 'Number', scale: 'Scale' };
-const ICON_NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+const PALETTE = [
+  '#f26d6d', '#f7923a', '#f5b82e', '#ecd02a', '#a3e635', '#4ade80', '#34d399',
+  '#2dd4bf', '#22d3ee', '#38bdf8', '#60a5fa', '#818cf8', '#a78bfa', '#c084fc',
+  '#e879f9', '#f472b6', '#fb7185', '#94a3b8', '#9ca3af', '#a3a3a3', '#a8a29e',
+];
+const TYPES = { check: 'Yes / No', number: 'Count', scale: 'Scale' };
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+const ICONS = {
+  // interface
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  note: '<path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><path d="M17.5 3.5l3 3L12 15H9v-3z"/>',
+  view_grid: '<rect x="3" y="5" width="4.5" height="4.5" rx="1.2"/><rect x="9.75" y="5" width="4.5" height="4.5" rx="1.2"/><rect x="16.5" y="5" width="4.5" height="4.5" rx="1.2"/><rect x="3" y="14.5" width="4.5" height="4.5" rx="1.2"/><rect x="9.75" y="14.5" width="4.5" height="4.5" rx="1.2"/><rect x="16.5" y="14.5" width="4.5" height="4.5" rx="1.2"/>',
+  view_week: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5"/><rect x="3.5" y="16.5" width="3.5" height="3.5" rx=".8"/>',
+  settings: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 21h6M10 17h4v4h-4z"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  upload: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>',
+  // habits
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  flame: '<path d="M12 21a6.5 6.5 0 0 0 6.5-6.5c0-4.5-3.5-6.5-4.5-10.5-1.5 2-2.5 3.5-3 5.5-1-1-1.5-2-1.5-3.5-2.5 2.5-4 5.5-4 8.5A6.5 6.5 0 0 0 12 21z"/>',
+  drop: '<path d="M12 3c4 5 6.5 8.2 6.5 11.2a6.5 6.5 0 0 1-13 0C5.5 11.2 8 8 12 3z"/>',
+  glass: '<path d="M6 4h12l-1.6 16H7.6z"/><path d="M6.6 10h10.8"/>',
+  coffee: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M12 3.5v2.5"/>',
+  wine: '<path d="M8 3h8l-.6 6a3.4 3.4 0 0 1-6.8 0z"/><path d="M12 12.5V21M8 21h8"/>',
+  apple: '<path d="M12 7.5c-3-2-7-.5-7 4.5 0 4.5 3 9 5.5 9 .8 0 1-.4 1.5-.4s.7.4 1.5.4C16 21 19 16.5 19 12c0-5-4-6.5-7-4.5z"/><path d="M12 7.5c0-2 1-3.8 3-4.5"/>',
+  utensils: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2 1.2-3.2 4-3.2 8H17"/>',
+  pill: '<path d="M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7z"/><path d="M7 7l7 7"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
+  tooth: '<path d="M7.5 3C5 3 4 5 4 7c0 3 1.2 5 2 8 .8 3.5 1.8 6 3 6 1.4 0 1.2-4.5 3-4.5s1.6 4.5 3 4.5c1.2 0 2.2-2.5 3-6 .8-3 2-5 2-8 0-2-1-4-3.5-4-2 0-3 1-4.5 1S9.5 3 7.5 3z"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+  bed: '<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.5" r="1.8"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  run: '<circle cx="14" cy="4.5" r="2"/><path d="M8 21l3-6.5 3 2.5v4.5M11 14.5l-1-5 4.5-1 2 3.5H20M10 9.5l-3.5 2-2-1"/>',
+  walk: '<circle cx="12.5" cy="4.5" r="2"/><path d="M10 21l2-6 2.5 2.5V21M12 15l-.5-6.5-3 2.5-1 3.5M11.5 8.5l3 2.5 3 .5"/>',
+  bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l3.5-7h5.5L18 16M9.5 9l3 7H6M14 5.5h2.5"/>',
+  dumbbell: '<path d="M6.5 7.5v9M3.5 10v4M17.5 7.5v9M20.5 10v4M6.5 12h11"/>',
+  stretch: '<circle cx="12" cy="4.5" r="2"/><path d="M12 8v6.5M12 14.5L9 21M12 14.5l3 6.5M5 7l7 3 7-3"/>',
+  swim: '<path d="M3 16c2 0 2-1.4 4.5-1.4S10 16 12 16s2-1.4 4.5-1.4S19 16 21 16M3 20c2 0 2-1.4 4.5-1.4S10 20 12 20s2-1.4 4.5-1.4S19 20 21 20"/><circle cx="16" cy="7" r="2"/><path d="M6 12.5l4-4 3.5 2.5"/>',
+  mountain: '<path d="M3 20l6.5-11 4 6.5 2.5-3.5L21 20z"/>',
+  lotus: '<path d="M12 20c-4.5 0-8.5-3-8.5-7.5 3 0 6.2 1.3 8.5 4.3 2.3-3 5.5-4.3 8.5-4.3 0 4.5-4 7.5-8.5 7.5z"/><path d="M12 16.8c-2-3-2-7.3 0-11.3 2 4 2 8.3 0 11.3z"/>',
+  sparkle: '<path d="M12 3l1.8 5.4L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.6z"/><path d="M19 16l.7 2.1 2 .7-2 .7L19 21.5l-.7-2-2-.7 2-.7z"/>',
+  leaf: '<path d="M5 19c0-8.5 5.5-14 15-14 0 9.5-5.5 15-15 14z"/><path d="M5 19l8-8"/>',
+  plant: '<path d="M7 14h10l-1.5 7h-7zM12 14V8"/><path d="M12 10.5C9 10.5 7 8.5 7 5.5c3 0 5 2 5 5zM12 8.5c0-3 2-5 5-5 0 3-2 5-5 5z"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  music: '<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  brush: '<path d="M19 3l2 2-9 9.5-2.5-2.5z"/><path d="M9.5 12C6.5 12 5 14 5 16.5c0 1.2-.8 2.2-2 2.5 2.5 2 7.5 1.7 8.8-1.3.6-1.4.4-2.8.4-2.8z"/>',
+  camera: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7l1.8-3h3.4l1.8 3"/><circle cx="12" cy="13.5" r="3.5"/>',
+  code: '<path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5"/>',
+  chat: '<path d="M4 5h16v11H10l-6 4z"/>',
+  people: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 14.8c3 0 5.5 1.7 5.5 4.7"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><path d="M15 9h-4.2a1.6 1.6 0 0 0 0 3.2h2.4a1.6 1.6 0 0 1 0 3.2H9M12 7v2M12 15.4v1.8"/>',
+  home: '<path d="M3.5 11L12 4l8.5 7M6 9.5V20h12V9.5"/>',
+  broom: '<path d="M15 3l-4 8M8 11h7l2 10H6z"/><path d="M10 15v6M13.5 15v6"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
+  bolt: '<path d="M13 2.5L4.5 14H11l-1 7.5L18.5 10H12z"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
+};
+const HABIT_ICONS = [
+  'check', 'flame', 'drop', 'glass', 'coffee', 'wine', 'apple', 'utensils', 'pill', 'heart', 'tooth', 'moon', 'bed',
+  'sun', 'clock', 'run', 'walk', 'bike', 'dumbbell', 'stretch', 'swim', 'mountain', 'lotus', 'sparkle', 'leaf', 'plant',
+  'book', 'pen', 'music', 'brush', 'camera', 'code', 'chat', 'people', 'phone', 'coin', 'home', 'broom', 'target', 'star',
+  'bolt', 'smile',
+];
 
 const $ = (s) => document.querySelector(s);
+const svg = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.check}</svg>`;
 
-// Build a DOM element. Text children are always inserted as text, never as HTML.
+// Build a DOM element. Text children are inserted as text, never as HTML.
 function el(tag, props, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -237,7 +416,7 @@ function el(tag, props, ...kids) {
   return e;
 }
 
-/* ---------- Dates (always the phone's local calendar day, never UTC) ---------- */
+/* ---------- Dates (the phone's local calendar day, never UTC; weeks start Monday) ---------- */
 
 const pad = (n) => String(n).padStart(2, '0');
 const dkey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -245,6 +424,9 @@ const pkey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Dat
 const shift = (k, n) => { const d = pkey(k); d.setDate(d.getDate() + n); return dkey(d); };
 const todayKey = () => dkey(new Date());
 const daysBetween = (a, b) => Math.round((pkey(b) - pkey(a)) / 864e5);
+const weekStart = (k) => shift(k, -((pkey(k).getDay() + 6) % 7));
+const monthStart = (k) => k.slice(0, 8) + '01';
+const addMonths = (k, n) => { const d = pkey(k); return dkey(new Date(d.getFullYear(), d.getMonth() + n, 1)); };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function fmtLong(k) {
@@ -253,11 +435,18 @@ function fmtLong(k) {
   if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
   return d.toLocaleDateString(undefined, opts);
 }
-const fmtShort = (k) => pkey(k).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtShort = (k, year) => pkey(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) });
+const fmtMonth = (k) => pkey(k).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
 function relLabel(k) {
   const n = daysBetween(k, todayKey());
   return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : `${n} days ago`;
 }
+function fmtRange(a) {
+  const b = shift(a, 6), da = pkey(a), db = pkey(b);
+  const left = da.toLocaleDateString(undefined, da.getMonth() === db.getMonth() ? { day: 'numeric' } : { day: 'numeric', month: 'short' });
+  return `${left} – ${db.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`;
+}
+const fmtNum = (n) => Number(n).toLocaleString(undefined, { maximumFractionDigits: 1 });
 
 /* ---------- Data: one JSON object in localStorage ---------- */
 
@@ -276,6 +465,8 @@ function normalize(d) {
     const x = {
       id: h.id, name: String(h.name || 'Untitled'), type: h.type,
       color: /^#[0-9a-f]{6}$/i.test(h.color) ? h.color : PALETTE[0],
+      icon: ICONS[h.icon] && HABIT_ICONS.includes(h.icon) ? h.icon : 'check',
+      description: typeof h.description === 'string' ? h.description : '',
       order: Number.isFinite(h.order) ? h.order : i, archived: !!h.archived,
     };
     if (h.type === 'number') { x.target = Number(h.target) > 0 ? Number(h.target) : 1; x.unit = String(h.unit || ''); }
@@ -345,27 +536,32 @@ function newId() {
   do { id = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); } while (findHabit(id));
   return id;
 }
-
 function countDays(id) {
   let n = 0;
   for (const day of Object.values(data.entries)) if (id in day) n++;
   return n;
 }
 
-/* ---------- Shading ---------- */
+/* ---------- Colour and shading ---------- */
 
-function rgba(hex, a) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+const rgbOf = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const toHex = (rgb) => '#' + rgb.map((c) => pad(Math.round(c).toString(16))).join('');
+const mix = (hex, to, t) => toHex(rgbOf(hex).map((c) => c + (to - c) * t));
+function luminance(hex) {
+  const [r, g, b] = rgbOf(hex).map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-// Black or white text, whichever reads better on the habit colour.
-function ink(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#111111' : '#ffffff';
+function habitVars(h) {
+  const L = luminance(h.color);
+  return {
+    '--c': h.color, '--c-rgb': rgbOf(h.color).join(', '),
+    '--c-deep': L > 0.3 ? mix(h.color, 0, 0.4) : L > 0.15 ? mix(h.color, 0, 0.2) : h.color, // icons on light backgrounds
+    '--c-lite': L < 0.12 ? mix(h.color, 255, 0.4) : h.color, // icons on dark backgrounds
+    '--ink': L > 0.179 ? '#111111' : '#ffffff',
+  };
 }
 
-// Returns null (nothing logged), 0 (logged as zero) or an opacity from 0.25 to 1.
+// Level: null (nothing logged), 0 (logged as zero) or 0.25–1.
 function shade(h, v) {
   if (v === undefined || v === null || v === '') return null;
   if (h.type === 'check') return v === true ? 1 : null;
@@ -378,257 +574,464 @@ function shade(h, v) {
   }
   if (h.type === 'scale') {
     const opts = h.options || [], i = opts.indexOf(v), last = opts.length - 1;
-    if (i < 0) return 0.25;            // value from an option that was later removed
+    if (i < 0) return 0.25;
     if (last <= 0) return 1;
     return i === last ? 0.25 : 1 - (i * 0.8) / last; // 5 options: 100, 80, 60, 40, 25%
   }
   return null;
 }
+// Opacity for a level, kept clearly above the dim "nothing logged" fill.
+const alphaOf = (lvl) => (lvl ? +(0.3 + 0.7 * lvl).toFixed(3) : 0);
 
-function square(h, v, cls = 'sq') {
-  const a = shade(h, v);
-  if (a === null) return el('span', { class: cls + ' empty' });
-  if (a === 0) return el('span', { class: cls + ' zero' });
-  return el('span', { class: cls, vars: { background: rgba(h.color, a) } });
+function isDone(h, v) {
+  if (v === undefined) return false;
+  if (h.type === 'check') return v === true;
+  if (h.type === 'number') return Number(v) >= h.target;
+  return true;
+}
+function streaks(h) {
+  let k = todayKey(), cur = 0;
+  if (!isDone(h, getVal(k, h.id))) k = shift(k, -1);
+  while (isDone(h, getVal(k, h.id))) { cur++; k = shift(k, -1); }
+  let best = 0, run = 0, prev = null;
+  for (const d of Object.keys(data.entries).filter((d) => isDone(h, data.entries[d][h.id])).sort()) {
+    run = prev && shift(prev, 1) === d ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = d;
+  }
+  return { cur, best };
 }
 
 function valueText(h, v) {
   if (v === undefined) return 'nothing logged';
   if (h.type === 'check') return 'done';
-  if (h.type === 'number') return `${v}${h.unit ? ' ' + h.unit : ''} of ${h.target}`;
+  if (h.type === 'number') return `${fmtNum(v)}${h.unit ? ' ' + h.unit : ''} of ${fmtNum(h.target)}`;
   return String(v);
 }
+function habitSummary(h) {
+  if (h.type === 'number') return `Count · target ${fmtNum(h.target)}${h.unit ? ' ' + h.unit : ''}`;
+  if (h.type === 'scale') return `Scale · ${(h.options || []).join(', ')}`;
+  return 'Yes / No';
+}
+const tile = (h, size = '') => el('span', { class: 'tile ' + size, html: svg(h.icon) });
 
-/* ---------- UI state ---------- */
+// Tap and press-and-hold on one control.
+function pressable(btn, onTap, onHold) {
+  let timer = null, held = false, sx = 0, sy = 0;
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  btn.addEventListener('pointerdown', (e) => {
+    held = false; sx = e.clientX; sy = e.clientY;
+    timer = setTimeout(() => { timer = null; held = true; navigator.vibrate?.(10); onHold(); }, 450);
+  });
+  btn.addEventListener('pointermove', (e) => { if (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8) cancel(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => btn.addEventListener(t, cancel));
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (held) { held = false; return; }
+    onTap();
+  });
+}
 
-const state = { tab: 'today', date: todayKey(), followToday: true, showArchived: false, hiddenAt: 0 };
+/* ---------- App state and rendering ---------- */
+
+const state = { view: 'habits', habitId: null, back: 'habits', week: null, month: null, renderedDay: todayKey() };
+
+const VIEWS = [['habits', 'Habits', 'view_grid'], ['week', 'Week', 'view_week'], ['settings', 'Settings', 'settings']];
 
 function render() {
+  state.renderedDay = todayKey();
   const view = $('#view');
   view.replaceChildren();
-  ({ today: renderToday, history: renderHistory, settings: renderSettings })[state.tab](view);
-  document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === state.tab)));
+  view.style.cssText = '';
+  if (state.view === 'detail' && !findHabit(state.habitId)) state.view = state.back || 'habits';
+  ({ habits: renderHabits, week: renderWeek, settings: renderSettings, detail: renderDetail })[state.view](view);
+  const nav = $('nav.switcher');
+  const current = state.view === 'detail' ? state.back : state.view;
+  nav.replaceChildren(...VIEWS.map(([id, label, icon]) => el('button', {
+    type: 'button', role: 'tab', 'aria-selected': String(id === current), html: svg(icon),
+    onclick: () => setView(id),
+  }, label)));
 }
 
-function setTab(tab) { state.tab = tab; render(); window.scrollTo(0, 0); }
-
-function go(date) {
-  const t = todayKey();
-  state.date = date > t ? t : date;
-  state.followToday = state.date === t;
+function setView(v) {
+  if (v === 'week' && state.view !== 'week') state.week = null;
+  state.view = v;
   render();
+  window.scrollTo(0, 0);
+}
+function openDetail(id) {
+  state.back = state.view === 'detail' ? state.back : state.view;
+  state.view = 'detail';
+  state.habitId = id;
+  state.month = null;
+  render();
+  window.scrollTo(0, 0);
 }
 
-/* ---------- Today ---------- */
+function topbar(sub, title, ...right) {
+  return el('div', { class: 'topbar' }, el('div', { class: 'title' }, sub ? el('div', { class: 'sub' }, sub) : null, el('h1', {}, title)), ...right);
+}
+const roundBtn = (icon, label, onclick, extra = '') => el('button', { type: 'button', class: 'round ' + extra, 'aria-label': label, html: svg(icon), onclick });
 
-function renderToday(root) {
-  const date = state.date, t = todayKey();
-  const picker = el('input', {
-    type: 'date', max: t, value: date, 'aria-label': 'Pick a date',
-    onchange: (e) => { if (DATE_RE.test(e.target.value)) go(e.target.value); },
-  });
-  root.append(el('div', { class: 'datebar' },
-    el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Previous day', onclick: () => go(shift(date, -1)) }, '‹'),
-    el('label', {
-      class: 'date-label',
-      onclick: (e) => { if (e.target === picker && picker.showPicker) { try { picker.showPicker(); e.preventDefault(); } catch (_) {} } },
-    }, el('span', { class: 'd1' }, fmtLong(date)), el('span', { class: 'd2' }, relLabel(date)), picker),
-    el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Next day', disabled: date >= t, onclick: () => go(shift(date, 1)) }, '›'),
+// Number of week columns that fit across a card.
+function fitWeeks(pitch, chrome) {
+  const w = Math.min(document.documentElement.clientWidth, 640) - 32 - chrome;
+  return Math.max(8, Math.floor((w + 3) / pitch));
+}
+
+/* ---------- Habits screen ---------- */
+
+function renderHabits(root) {
+  const t = todayKey();
+  root.append(topbar(pkey(t).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }), 'Habits',
+    roundBtn('plus', 'Add habit', () => editHabit(null), 'accent')));
+  const hs = activeHabits();
+  if (!hs.length) {
+    root.append(el('div', { class: 'panel empty' },
+      el('div', { class: 'big', html: svg('view_grid') }),
+      el('p', {}, data.habits.length ? 'All habits are archived.' : 'Add your first habit to start.'),
+      el('button', { type: 'button', class: 'btn accent', onclick: () => editHabit(null) }, 'Add a habit')));
+    return;
+  }
+  const weeks = fitWeeks(13, 30);
+  for (const h of hs) root.append(habitCard(h, weeks));
+}
+
+function habitCard(h, weeks) {
+  const t = todayKey(), v = getVal(t, h.id), { cur } = streaks(h);
+  const foot = [el('span', { class: 'chip', html: svg('flame'), title: 'Current streak' }, String(cur))];
+  if (h.type === 'number' && v !== undefined) foot.push(el('span', { class: 'chip' }, `${fmtNum(v)} / ${fmtNum(h.target)}${h.unit ? ' ' + h.unit : ''}`));
+  if (getNote(t, h.id)) foot.push(el('span', { class: 'chip', html: svg('note') }, 'Note'));
+  return el('article', {
+    class: 'hcard', vars: habitVars(h), tabindex: '0', 'aria-label': `${h.name}. Open details`,
+    onclick: () => openDetail(h.id), onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) openDetail(h.id); },
+  },
+  el('div', { class: 'hhead' }, tile(h),
+    el('div', { class: 'hinfo' }, el('div', { class: 'hname' }, h.name), h.description ? el('div', { class: 'hdesc' }, h.description) : null),
+    logButton(h, t, v)),
+  dotGrid(h, weeks),
+  el('div', { class: 'hfoot' }, foot));
+}
+
+function ring(frac) {
+  const C = 2 * Math.PI * 17;
+  return `<svg class="ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="3"/><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 20 20)"/></svg>`;
+}
+
+function logButton(h, date, v) {
+  const b = el('button', { type: 'button', class: 'logbtn' });
+  if (h.type === 'check') {
+    b.innerHTML = svg('check');
+    if (v === true) b.classList.add('on');
+    b.setAttribute('aria-label', `${h.name}: ${v === true ? 'done' : 'not done'}. Hold for options`);
+    b.setAttribute('aria-pressed', String(v === true));
+  } else if (h.type === 'number') {
+    const n = typeof v === 'number' ? v : 0, frac = Math.min(1, n / h.target);
+    if (frac >= 1) { b.classList.add('on'); b.innerHTML = svg('check'); }
+    else b.innerHTML = ring(frac) + (n > 0 ? `<span class="val">${fmtNum(n)}</span>` : svg('plus'));
+    b.setAttribute('aria-label', `${h.name}: ${fmtNum(n)} of ${fmtNum(h.target)}. Tap to add 1, hold for more`);
+  } else {
+    const lvl = shade(h, v);
+    if (v !== undefined) {
+      const a = alphaOf(lvl);
+      b.classList.add('fill');
+      if (a > 0.6) b.classList.add('ink');
+      b.style.setProperty('--a', a);
+      b.append(el('span', { class: 'val' }, String(v)));
+    } else b.innerHTML = svg('plus');
+    b.setAttribute('aria-label', `${h.name}: ${v === undefined ? 'nothing logged' : v}. Tap to choose`);
+  }
+  pressable(b, () => {
+    if (h.type === 'check') { setVal(date, h.id, v === true ? undefined : true); render(); }
+    else if (h.type === 'number') { setVal(date, h.id, Math.round(((typeof v === 'number' ? v : 0) + 1) * 100) / 100); render(); }
+    else daySheet(h, date);
+  }, () => daySheet(h, date));
+  return b;
+}
+
+function dotGrid(h, weeks) {
+  const t = todayKey(), start = shift(weekStart(t), -7 * (weeks - 1));
+  const g = el('div', { class: 'dots', 'aria-hidden': 'true' });
+  const cells = [];
+  for (let i = 0; i < weeks * 7; i++) cells.push(dotCell(h, shift(start, i), t));
+  g.append(...cells);
+  return g;
+}
+function dotCell(h, k, t) {
+  if (k > t) return el('i', { class: 'f' });
+  const lvl = shade(h, getVal(k, h.id));
+  const i = el('i', { class: (lvl === null ? 'e' : lvl === 0 ? 'z' : '') + (k === t ? ' t' : '') });
+  if (lvl) i.style.setProperty('--a', alphaOf(lvl));
+  return i;
+}
+
+/* ---------- Week screen ---------- */
+
+function renderWeek(root) {
+  const t = todayKey(), thisWeek = weekStart(t), ws = state.week || thisWeek;
+  const days = Array.from({ length: 7 }, (_, i) => shift(ws, i));
+  const go = (k) => { state.week = k === thisWeek ? null : k; render(); };
+  root.append(topbar(fmtRange(ws), 'Week'));
+  root.append(el('div', { class: 'wk-nav' },
+    roundBtn('back', 'Previous week', () => go(shift(ws, -7))),
+    el('div', { class: 'grow' }),
+    ws !== thisWeek ? el('button', { type: 'button', class: 'pill', onclick: () => go(thisWeek) }, 'This week') : null,
+    roundBtn('next', 'Next week', () => go(shift(ws, 7))),
   ));
-  if (date !== t) root.append(el('button', { type: 'button', class: 'jump', onclick: () => go(t) }, 'Back to today'));
+  root.lastChild.lastChild.disabled = ws >= thisWeek;
 
   const hs = activeHabits();
   if (!hs.length) {
-    root.append(el('div', { class: 'empty-state' },
-      el('p', {}, data.habits.length ? 'All habits are archived.' : 'No habits yet.'),
-      el('button', { type: 'button', class: 'btn primary', onclick: () => { setTab('settings'); editHabit(null); } }, 'Add a habit')));
+    root.append(el('div', { class: 'panel empty' }, el('p', {}, 'No habits yet.'),
+      el('button', { type: 'button', class: 'btn accent', onclick: () => editHabit(null) }, 'Add a habit')));
     return;
   }
-  for (const h of hs) root.append(habitRow(h, date));
+  const card = el('div', { class: 'wk-card' },
+    el('div', { class: 'wk-head', 'aria-hidden': 'true' }, days.map((k, i) => el('span', { class: k === t ? 't' : '' }, DOW[i].slice(0, 2), el('b', {}, pkey(k).getDate())))));
+  for (const h of hs) {
+    card.append(el('div', { class: 'wk-row', vars: habitVars(h) },
+      el('button', { type: 'button', class: 'wk-name', onclick: () => openDetail(h.id) }, tile(h, 'sm'), el('span', {}, h.name)),
+      el('div', { class: 'wk-tiles' }, days.map((k) => weekTile(h, k, t)))));
+  }
+  root.append(card);
+  root.append(el('p', { class: 'hint' }, 'Tap to log · hold to add a note'));
 }
 
-function habitRow(h, date) {
-  const v = getVal(date, h.id), note = getNote(date, h.id);
-  const update = (nv) => { setVal(date, h.id, nv); render(); };
-  const meta = h.type === 'number' ? el('span', { class: 'habit-meta' }, ` · target ${h.target}${h.unit ? ' ' + h.unit : ''}`) : null;
-  const card = el('section', { class: 'habit', id: 'row-' + h.id, vars: { '--c': h.color, '--ink': ink(h.color) } },
-    el('div', { class: 'habit-head' },
-      el('span', { class: 'dot' }),
-      el('span', { class: 'habit-name' }, h.name, meta),
-      el('button', {
-        type: 'button', class: 'icon-btn sm note-btn' + (note ? ' has' : ''), html: ICON_NOTE,
-        'aria-label': note ? `Edit note for ${h.name}` : `Add note for ${h.name}`, onclick: () => editNote(h, date),
-      })));
+function weekTile(h, k, t) {
+  const v = getVal(k, h.id), lvl = shade(h, v), a = alphaOf(lvl), note = getNote(k, h.id);
+  const b = el('button', {
+    type: 'button', disabled: k > t, 'aria-label': `${h.name}, ${fmtShort(k)}: ${valueText(h, v)}${note ? ', has note' : ''}`,
+    class: 'wt' + (lvl ? ' v' : '') + (lvl === 0 ? ' z' : '') + (a > 0.6 ? ' ink' : '') + (k === t ? ' t' : ''),
+  });
+  if (lvl) b.style.setProperty('--a', a);
+  if (h.type === 'check' && v === true) b.innerHTML = svg('check');
+  else if (v !== undefined && h.type !== 'check') b.append(el('span', { class: 'tx' }, h.type === 'number' ? fmtNum(v) : String(v)));
+  if (note) b.append(el('span', { class: 'nd' }));
+  if (k <= t) {
+    pressable(b, () => {
+      if (h.type === 'check') { setVal(k, h.id, v === true ? undefined : true); render(); }
+      else daySheet(h, k);
+    }, () => daySheet(h, k));
+  }
+  return b;
+}
 
+/* ---------- Habit detail ---------- */
+
+function renderDetail(root) {
+  const h = findHabit(state.habitId);
+  for (const [k, v] of Object.entries(habitVars(h))) root.style.setProperty(k, v);
+  root.append(el('div', { class: 'topbar' },
+    roundBtn('back', 'Back', () => setView(state.back || 'habits')),
+    el('div', { class: 'title' }),
+    roundBtn('edit', 'Edit habit', () => editHabit(h))));
+  root.append(el('div', { class: 'dhead' }, tile(h, 'lg'),
+    el('div', { class: 'hinfo' }, el('h1', {}, h.name), h.description ? el('div', { class: 'hdesc' }, h.description) : null,
+      h.archived ? el('div', { class: 'hdesc' }, 'Archived') : null)));
+
+  const big = bigGrid(h);
+  root.append(el('div', { class: 'panel' }, big));
+  requestAnimationFrame(() => { big.scrollLeft = big.scrollWidth; });
+
+  const { cur, best } = streaks(h);
+  root.append(el('div', { class: 'chips' },
+    el('span', { class: 'chip', html: svg('flame') }, `${cur} current`),
+    el('span', { class: 'chip', html: svg('trophy') }, `${best} best`),
+    el('span', { class: 'chip' }, habitSummary(h).split(' · ')[0] + (h.type === 'number' ? ` · ${fmtNum(h.target)}${h.unit ? ' ' + h.unit : ''}/day` : ''))));
+
+  root.append(el('div', { class: 'stats' }, statTiles(h).map(([v, label]) => el('div', { class: 'stat' }, el('b', {}, v), el('span', {}, label)))));
+  root.append(monthCal(h));
+
+  root.append(el('span', { class: 'lbl' }, 'Notes'));
+  const notes = Object.entries(data.notes).filter(([, day]) => day[h.id]).sort((a, b) => b[0].localeCompare(a[0]));
+  if (!notes.length) {
+    root.append(el('div', { class: 'panel empty-note' }, el('span', { class: 'tile', html: svg('note') }),
+      el('div', { class: 'hinfo' }, el('div', {}, 'No notes yet'), el('div', {}, 'Add one from any day.')),
+      el('button', { type: 'button', class: 'round', 'aria-label': 'Add a note for today', html: svg('plus'), onclick: () => daySheet(h, todayKey()) })));
+  }
+  for (const [k, day] of notes) {
+    const rel = relLabel(k);
+    root.append(el('button', { type: 'button', class: 'note', onclick: () => daySheet(h, k) },
+      el('span', { class: 'nd' }, rel === 'Today' || rel === 'Yesterday' ? rel : fmtShort(k, true)),
+      el('p', {}, day[h.id])));
+  }
+}
+
+function bigGrid(h) {
+  const t = todayKey(), tw = weekStart(t);
+  let first = t;
+  for (const [k, day] of Object.entries(data.entries)) if (h.id in day && k < first) first = k;
+  const weeks = Math.min(520, Math.max(fitWeeks(16, 30 + 36), daysBetween(weekStart(first), tw) / 7 + 1));
+  const start = shift(tw, -7 * (weeks - 1));
+  const months = [];
+  for (let w = 0; w < weeks; w++) {
+    const sun = pkey(shift(start, 7 * w + 6)), prevSun = pkey(shift(start, 7 * w - 1));
+    months.push(el('span', {}, w > 0 && sun.getMonth() !== prevSun.getMonth() ? sun.toLocaleDateString(undefined, { month: 'short' }) : ''));
+  }
+  const dots = el('div', { class: 'dots' });
+  const cells = [];
+  for (let i = 0; i < weeks * 7; i++) cells.push(dotCell(h, shift(start, i), t));
+  dots.append(...cells);
+  return el('div', { class: 'bg-scroll', 'aria-hidden': 'true' }, el('div', { class: 'bg' },
+    el('span', { class: 'wdays', style: 'grid-template-rows:14px;background:none' }),
+    el('div', { class: 'mrow' }, months),
+    el('div', { class: 'wdays' }, DOW.map((d, i) => el('span', {}, i % 2 === 0 && i < 6 ? d : ''))),
+    dots));
+}
+
+function statTiles(h) {
+  const t = todayKey(), rows = Object.entries(data.entries).filter(([, day]) => h.id in day).map(([k, day]) => [k, day[h.id]]);
   if (h.type === 'check') {
-    card.append(el('button', {
-      type: 'button', class: 'check-btn' + (v === true ? ' on' : ''), 'aria-pressed': String(v === true),
-      onclick: () => update(v === true ? undefined : true),
-    }, v === true ? '✓ Done' : 'Not done'));
-  } else if (h.type === 'number') {
+    let n = 0;
+    for (let i = 0; i < 30; i++) if (getVal(shift(t, -i), h.id) === true) n++;
+    return [[`${Math.round((n / 30) * 100)}%`, 'Last 30 days'], [fmtNum(rows.filter(([, v]) => v === true).length), 'Days done']];
+  }
+  if (h.type === 'number') {
+    const vals = rows.map(([, v]) => Number(v)).filter(Number.isFinite), sum = vals.reduce((a, b) => a + b, 0);
+    return [[fmtNum(sum) + (h.unit ? ' ' + h.unit : ''), 'Total'], [vals.length ? fmtNum(sum / vals.length) : '–', 'Average per logged day']];
+  }
+  const counts = new Map();
+  for (const [, v] of rows) counts.set(v, (counts.get(v) || 0) + 1);
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  return [[top ? String(top[0]) : '–', 'Most common'], [fmtNum(rows.length), 'Days logged']];
+}
+
+function monthCal(h) {
+  const t = todayKey(), thisMonth = monthStart(t), m = state.month || thisMonth;
+  const mi = pkey(m).getMonth(), start = weekStart(m);
+  const dim = new Date(pkey(m).getFullYear(), mi + 1, 0).getDate();
+  const cells = Math.ceil((daysBetween(start, m) + dim) / 7) * 7;
+  const grid = el('div', { class: 'cal-grid' });
+  for (let i = 0; i < cells; i++) {
+    const k = shift(start, i), d = pkey(k), v = getVal(k, h.id), lvl = shade(h, v), a = alphaOf(lvl), note = getNote(k, h.id);
+    grid.append(el('button', {
+      type: 'button', disabled: k > t, 'aria-label': `${fmtShort(k, true)}: ${valueText(h, v)}${note ? ', has note' : ''}`,
+      class: 'cd' + (lvl ? ' v' : '') + (lvl === 0 ? ' z' : '') + (a > 0.6 ? ' ink' : '') + (d.getMonth() !== mi ? ' out' : '') + (k === t ? ' t' : ''),
+      vars: lvl ? { '--a': a } : null, onclick: () => daySheet(h, k),
+    }, d.getDate(), el('i', { class: note ? '' : 'no' })));
+  }
+  const go = (k) => { state.month = k === thisMonth ? null : k; render(); };
+  return el('div', { class: 'panel' },
+    el('div', { class: 'cal-head', 'aria-hidden': 'true' }, DOW.map((d) => el('span', {}, d))),
+    grid,
+    el('div', { class: 'cal-foot' },
+      el('span', { class: 'pill', html: svg('calendar') }, fmtMonth(m)),
+      m !== thisMonth ? el('button', { type: 'button', class: 'pill', onclick: () => go(thisMonth) }, 'Today') : null,
+      el('span', { class: 'grow' }),
+      roundBtn('back', 'Previous month', () => go(addMonths(m, -1))),
+      el('button', { type: 'button', class: 'round', 'aria-label': 'Next month', html: svg('next'), disabled: m >= thisMonth, onclick: () => go(addMonths(m, 1)) })),
+    el('p', { class: 'hint' }, 'Tap a day to change it or add a note'));
+}
+
+/* ---------- Day sheet: log a value and a note for one habit on one day ---------- */
+
+function daySheet(h, date) {
+  const ta = el('textarea', { class: 'inp', rows: '3', maxlength: '2000', placeholder: 'Add a note for this day', 'aria-label': 'Note' });
+  ta.value = getNote(date, h.id);
+  const ctl = el('div');
+  const draw = () => ctl.replaceChildren(...dayControl(h, date, draw).filter(Boolean));
+  draw();
+  const rel = relLabel(date);
+  const d = el('dialog', { class: 'sheet', vars: habitVars(h) },
+    el('div', { class: 'grab' }),
+    el('div', { class: 'sheet-body' },
+      el('div', { class: 'sheet-top', style: 'margin-bottom:16px' }, tile(h),
+        el('div', { class: 'hinfo' }, el('div', { class: 'hname' }, h.name),
+          el('div', { class: 'sheet-sub' }, fmtLong(date) + (rel === 'Today' || rel === 'Yesterday' ? ' · ' + rel : ''))),
+        roundBtn('x', 'Close', () => d.close())),
+      ctl,
+      el('span', { class: 'lbl' }, 'Note'), ta,
+      el('button', { type: 'button', class: 'btn accent wide', style: 'margin-top:18px', onclick: () => d.close() }, 'Done')));
+  d.addEventListener('close', () => {
+    if (ta.value !== getNote(date, h.id)) setNote(date, h.id, ta.value);
+    render();
+  });
+  openModal(d);
+}
+
+function dayControl(h, date, redraw) {
+  const v = getVal(date, h.id);
+  const set = (nv) => { setVal(date, h.id, nv); redraw(); };
+  if (h.type === 'check') {
+    return [el('button', {
+      type: 'button', class: 'bigcheck' + (v === true ? ' on' : ''), 'aria-pressed': String(v === true),
+      html: v === true ? svg('check') : '', onclick: () => set(v === true ? undefined : true),
+    }, v === true ? 'Done' : 'Not done · tap to mark done')];
+  }
+  if (h.type === 'number') {
     const cur = typeof v === 'number' ? v : undefined;
     const input = el('input', {
       type: 'number', inputmode: 'decimal', step: 'any', min: '0', placeholder: '–', 'aria-label': `${h.name} value`,
-      class: cur !== undefined ? 'set' : '', value: cur !== undefined ? String(cur) : '',
+      value: cur !== undefined ? String(cur) : '',
       onchange: (e) => {
         const s = e.target.value.trim();
-        if (s === '') return update(undefined);
+        if (s === '') return set(undefined);
         const n = Number(s);
-        if (Number.isFinite(n) && n >= 0) update(Math.round(n * 100) / 100); else render();
+        if (Number.isFinite(n) && n >= 0) set(Math.round(n * 100) / 100); else redraw();
       },
       onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
     });
-    card.append(el('div', { class: 'stepper' },
-      el('button', {
-        type: 'button', class: 'icon-btn', 'aria-label': cur > 0 ? 'Decrease' : 'Clear', disabled: cur === undefined,
-        onclick: () => update(cur > 0 ? Math.max(0, Math.round((cur - 1) * 100) / 100) : undefined),
-      }, '−'),
-      input,
-      el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Increase', onclick: () => update(Math.round(((cur || 0) + 1) * 100) / 100) }, '+'),
-      el('span', { class: 'of' }, `/ ${h.target}${h.unit ? ' ' + h.unit : ''}`)));
-  } else if (h.type === 'scale') {
-    const opts = h.options || [];
-    const chips = opts.map((o) => el('button', {
-      type: 'button', class: 'chip' + (v === o ? ' on' : ''), 'aria-pressed': String(v === o),
-      onclick: () => update(v === o ? undefined : o),
-    }, o));
-    if (v !== undefined && !opts.includes(v)) {
-      chips.push(el('button', { type: 'button', class: 'chip on orphan', title: 'No longer an option. Tap to clear.', onclick: () => update(undefined) }, String(v)));
-    }
-    card.append(el('div', { class: 'chips' }, chips));
+    return [
+      el('div', { class: 'stepper' },
+        el('button', { type: 'button', class: 'round', 'aria-label': 'Decrease', html: svg('minus'), disabled: !(cur > 0), onclick: () => set(Math.max(0, Math.round((cur - 1) * 100) / 100)) }),
+        input,
+        el('button', { type: 'button', class: 'round', 'aria-label': 'Increase', html: svg('plus'), onclick: () => set(Math.round(((cur || 0) + 1) * 100) / 100) }),
+        el('span', { class: 'of' }, `/ ${fmtNum(h.target)}${h.unit ? ' ' + h.unit : ''}`)),
+      cur !== undefined ? el('button', { type: 'button', class: 'clear', onclick: () => set(undefined) }, 'Clear this day') : null,
+    ];
   }
-
-  if (note) card.append(el('p', { class: 'note-preview', onclick: () => editNote(h, date) }, note));
-  return card;
-}
-
-function editNote(h, date) {
-  const existing = getNote(date, h.id);
-  const ta = el('textarea', { rows: '5', maxlength: '2000', 'aria-label': 'Note' });
-  ta.value = existing;
-  const d = el('dialog', { class: 'modal' },
-    el('div', { class: 'modal-body' },
-      el('h2', {}, h.name),
-      el('p', { class: 'muted small', style: 'margin:-6px 0 10px' }, fmtLong(date)),
-      el('label', { class: 'field' }, el('span', {}, 'Note for this day'), ta),
-      el('div', { class: 'modal-actions' },
-        existing ? el('button', { type: 'button', class: 'btn danger', onclick: () => { setNote(date, h.id, ''); d.close(); render(); } }, 'Delete') : null,
-        el('span', { class: 'spacer' }),
-        el('button', { type: 'button', class: 'btn', onclick: () => d.close() }, 'Cancel'),
-        el('button', { type: 'button', class: 'btn primary', onclick: () => { setNote(date, h.id, ta.value); d.close(); render(); } }, 'Save'))));
-  openModal(d);
-  ta.focus();
-}
-
-/* ---------- History ---------- */
-
-function renderHistory(root) {
-  root.append(el('h2', {}, 'History'));
-  if (!data.habits.length) {
-    root.append(el('div', { class: 'empty-state' }, el('p', {}, 'Nothing to show yet. Add a habit in Settings.')));
-    return;
-  }
-  const hs = state.showArchived ? allHabits() : activeHabits();
-  const t = todayKey();
-  let start = shift(t, -34); // about 5 weeks; earlier logged days extend the grid
-  for (const k of Object.keys(data.entries)) if (k < start) start = k;
-  const dates = [];
-  for (let i = 0, n = daysBetween(start, t); i <= n; i++) dates.push(shift(start, i));
-
-  const inner = el('div', { class: 'hist-inner' },
-    el('div', { class: 'hrow mrow', 'aria-hidden': 'true' }, dates.map((k, i) => {
-      const day = pkey(k).getDate();
-      const show = day === 1 || (i === 0 && day <= 25);
-      return el('span', {}, show ? pkey(k).toLocaleDateString(undefined, { month: 'short' }) : '');
-    })),
-    el('div', { class: 'hrow drow', 'aria-hidden': 'true' }, dates.map((k) => {
-      const d = pkey(k);
-      return el('span', { class: k === t ? 'today' : d.getDay() === 1 ? 'wk' : '' }, d.getDate());
-    })));
-
-  for (const h of hs) {
-    inner.append(el('div', { class: 'hlabel', vars: { '--c': h.color } }, el('span', { class: 'dot' }), h.name, h.archived ? el('span', { class: 'muted small' }, '(archived)') : null));
-    inner.append(el('div', { class: 'hrow', vars: { '--c': h.color } }, dates.map((k) => {
-      const v = getVal(k, h.id);
-      return el('button', {
-        type: 'button', class: 'cell' + (k === t ? ' today' : ''), 'aria-label': `${h.name}, ${fmtShort(k)}: ${valueText(h, v)}`,
-        onclick: () => openDay(k, h.id),
-      }, square(h, v));
-    })));
-  }
-  if (!hs.length) inner.append(el('p', { class: 'muted' }, 'All habits are archived.'));
-
-  const scroller = el('div', { class: 'hist' }, inner);
-  root.append(scroller);
-  const legendHabit = { type: 'number', color: '#808080', target: 4 };
-  root.append(el('div', { class: 'legend' },
-    el('span', {}, el('span', { class: 'sq empty' }), 'Nothing logged'),
-    el('span', {}, [1, 2, 3, 4].map((n) => square(legendHabit, n)), 'Less → more')));
-  if (archivedHabits().length) {
-    root.append(el('label', { class: 'toggle' },
-      el('input', { type: 'checkbox', checked: state.showArchived, onchange: (e) => { state.showArchived = e.target.checked; render(); } }),
-      'Show archived habits'));
-  }
-  requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; });
-}
-
-function openDay(date, habitId) {
-  state.date = date;
-  state.followToday = date === todayKey();
-  setTab('today');
-  const row = document.getElementById('row-' + habitId);
-  if (row) {
-    row.scrollIntoView({ block: 'center' });
-    row.classList.add('flash');
-    setTimeout(() => row.classList.remove('flash'), 1200);
-  }
+  const opts = h.options || [];
+  const chips = opts.map((o) => {
+    const a = alphaOf(shade(h, o));
+    return el('button', {
+      type: 'button', class: 'opt' + (v === o ? ' on' + (a > 0.6 ? ' ink' : '') : ''), 'aria-pressed': String(v === o),
+      vars: { '--a': a }, onclick: () => set(v === o ? undefined : o),
+    }, o);
+  });
+  if (v !== undefined && !opts.includes(v)) chips.push(el('button', { type: 'button', class: 'opt on orphan', vars: { '--a': alphaOf(0.25) }, title: 'No longer an option. Tap to clear.', onclick: () => set(undefined) }, String(v)));
+  return [el('div', { class: 'opts' }, chips), v !== undefined ? el('button', { type: 'button', class: 'clear', onclick: () => set(undefined) }, 'Clear this day') : null];
 }
 
 /* ---------- Settings ---------- */
 
-function habitSummary(h) {
-  if (h.type === 'number') return `Number · target ${h.target}${h.unit ? ' ' + h.unit : ''}`;
-  if (h.type === 'scale') return `Scale · ${(h.options || []).join(', ')}`;
-  return 'Checkbox';
-}
-
 function renderSettings(root) {
-  root.append(el('h2', {}, 'Habits'));
+  root.append(topbar(null, 'Settings', roundBtn('plus', 'Add habit', () => editHabit(null), 'accent')));
+  root.append(el('span', { class: 'lbl' }, 'Habits'));
   const act = activeHabits();
   if (act.length) {
-    root.append(el('div', { class: 'list' }, act.map((h, i) => el('div', { class: 'item', vars: { '--c': h.color } },
-      el('span', { class: 'dot' }),
-      el('div', { class: 'grow' }, el('div', { class: 'name' }, h.name), el('div', { class: 'sub' }, habitSummary(h))),
+    root.append(el('div', { class: 'list' }, act.map((h, i) => el('div', { class: 'item', vars: habitVars(h) },
+      tile(h, 'sm'),
+      el('div', { class: 'hinfo' }, el('div', { class: 'name' }, h.name), el('div', { class: 'sub' }, habitSummary(h))),
       el('div', { class: 'acts' },
-        el('button', { type: 'button', class: 'icon-btn sm', 'aria-label': `Move ${h.name} up`, disabled: i === 0, onclick: () => move(h, -1) }, '↑'),
-        el('button', { type: 'button', class: 'icon-btn sm', 'aria-label': `Move ${h.name} down`, disabled: i === act.length - 1, onclick: () => move(h, 1) }, '↓'),
-        el('button', { type: 'button', class: 'btn', onclick: () => editHabit(h) }, 'Edit'))))));
+        el('button', { type: 'button', class: 'round', 'aria-label': `Move ${h.name} up`, html: svg('up'), disabled: i === 0, onclick: () => move(h, -1) }),
+        el('button', { type: 'button', class: 'round', 'aria-label': `Move ${h.name} down`, html: svg('down'), disabled: i === act.length - 1, onclick: () => move(h, 1) }),
+        el('button', { type: 'button', class: 'round', 'aria-label': `Edit ${h.name}`, html: svg('edit'), onclick: () => editHabit(h) }))))));
   } else {
-    root.append(el('p', { class: 'muted' }, 'No active habits.'));
+    root.append(el('p', { class: 'muted', style: 'margin:0 2px' }, 'No active habits.'));
   }
-  root.append(el('button', { type: 'button', class: 'btn primary add-btn', onclick: () => editHabit(null) }, '+ Add habit'));
-
   const arch = archivedHabits();
   if (arch.length) {
-    root.append(el('h3', {}, 'Archived'));
-    root.append(el('div', { class: 'list' }, arch.map((h) => el('div', { class: 'item', vars: { '--c': h.color } },
-      el('span', { class: 'dot' }),
-      el('div', { class: 'grow' }, el('div', { class: 'name' }, h.name), el('div', { class: 'sub' }, habitSummary(h))),
+    root.append(el('span', { class: 'lbl' }, 'Archived'));
+    root.append(el('div', { class: 'list' }, arch.map((h) => el('div', { class: 'item', vars: habitVars(h) },
+      tile(h, 'sm'),
+      el('div', { class: 'hinfo' }, el('div', { class: 'name' }, h.name), el('div', { class: 'sub' }, habitSummary(h))),
       el('div', { class: 'acts' },
-        el('button', { type: 'button', class: 'btn', onclick: () => { setArchived(h, false); } }, 'Unarchive'),
-        el('button', { type: 'button', class: 'btn', onclick: () => editHabit(h) }, 'Edit'))))));
+        el('button', { type: 'button', class: 'btn', onclick: () => setArchived(h, false) }, 'Unarchive'),
+        el('button', { type: 'button', class: 'round', 'aria-label': `Edit ${h.name}`, html: svg('edit'), onclick: () => editHabit(h) }))))));
   }
 
-  root.append(el('h2', { style: 'margin-top:30px' }, 'Data'));
+  root.append(el('span', { class: 'lbl' }, 'Data'));
   const lb = data.lastBackup ? new Date(data.lastBackup) : null;
   const age = lb ? Math.floor((Date.now() - lb) / 864e5) : null;
-  root.append(el('p', { class: 'backup-line' + (!lb && data.habits.length || age > 31 ? ' warn' : '') },
+  root.append(el('p', { class: 'backup-line' + ((!lb && data.habits.length) || age > 31 ? ' warn' : '') },
     lb ? `Last backup: ${lb.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}${age === 0 ? ' (today)' : age === 1 ? ' (yesterday)' : ` (${age} days ago)`}` : 'No backup made yet.'));
+  const row = (icon, label, onclick) => el('button', { type: 'button', class: 'btn row', onclick }, el('span', { html: svg(icon) }), label);
   root.append(
-    el('button', { type: 'button', class: 'btn block', onclick: copyForSheets }, 'Copy for Sheets'),
-    el('button', { type: 'button', class: 'btn block', onclick: downloadCsv }, 'Download CSV'),
-    el('button', { type: 'button', class: 'btn block', onclick: downloadBackup }, 'Download backup (JSON)'),
-    el('button', { type: 'button', class: 'btn block', onclick: () => { const f = $('#restore-file'); f.value = ''; f.click(); } }, 'Restore from backup…'));
+    row('copy', 'Copy for Sheets', copyForSheets),
+    row('table', 'Download CSV', downloadCsv),
+    row('download', 'Download backup (JSON)', downloadBackup),
+    row('upload', 'Restore from backup…', () => { const f = $('#restore-file'); f.value = ''; f.click(); }));
   const days = Object.keys(data.entries).length;
   root.append(el('p', { class: 'footnote' },
     `${data.habits.length} habit${data.habits.length === 1 ? '' : 's'} · ${days} day${days === 1 ? '' : 's'} logged. `,
@@ -637,7 +1040,7 @@ function renderSettings(root) {
 
 function move(h, dir) {
   const list = activeHabits();
-  const i = list.indexOf(h), other = list[i + dir];
+  const other = list[list.indexOf(h) + dir];
   if (!other) return;
   [h.order, other.order] = [other.order, h.order];
   allHabits().forEach((x, n) => { x.order = n; });
@@ -647,11 +1050,11 @@ function move(h, dir) {
 
 function setArchived(h, archived) {
   h.archived = archived;
-  if (!archived) h.order = Math.max(-1, ...data.habits.map((x) => x.order)) + 1; // unarchived habits go to the bottom
+  if (!archived) h.order = Math.max(-1, ...data.habits.map((x) => x.order)) + 1;
   allHabits().forEach((x, n) => { x.order = n; });
   save();
   render();
-  toast(archived ? `Archived “${h.name}”. Its history is kept.` : `“${h.name}” is back on Today.`);
+  toast(archived ? `Archived “${h.name}”. Its history is kept.` : `“${h.name}” is back on Habits.`);
 }
 
 async function deleteHabit(h) {
@@ -667,6 +1070,7 @@ async function deleteHabit(h) {
   }
   allHabits().forEach((x, i) => { x.order = i; });
   save();
+  if (state.habitId === h.id && state.view === 'detail') state.view = state.back || 'habits';
   render();
   toast('Habit deleted.');
   return true;
@@ -674,69 +1078,84 @@ async function deleteHabit(h) {
 
 function editHabit(h) {
   const isNew = !h;
-  const locked = !isNew && countDays(h.id) > 0; // type can't change once there is data
+  const locked = !isNew && countDays(h.id) > 0;
   const f = {
-    name: h?.name || '', type: h?.type || 'check',
-    color: h?.color || PALETTE[data.habits.length % PALETTE.length],
-    target: h?.target ?? 1, unit: h?.unit || '', options: (h?.options || []).join('\n'),
+    type: h?.type || 'check', icon: h?.icon || 'check',
+    color: h?.color || PALETTE[(data.habits.length * 5) % PALETTE.length],
   };
+  const d = el('dialog', { class: 'sheet' });
+  const paint = () => { for (const [k, v] of Object.entries(habitVars({ color: f.color }))) d.style.setProperty(k, v); };
+  paint();
 
-  const nameIn = el('input', { type: 'text', maxlength: '60', value: f.name, autocomplete: 'off' });
-  const seg = el('div', { class: 'seg' + (locked ? ' disabled' : ''), role: 'radiogroup' }, Object.entries(TYPES).map(([k, label]) =>
+  const preview = el('div', { class: 'tile xl', html: svg(f.icon) });
+  const icons = el('div', { class: 'icons', role: 'radiogroup', 'aria-label': 'Icon' });
+  const drawIcons = () => icons.replaceChildren(...HABIT_ICONS.map((k) => el('button', {
+    type: 'button', class: 'ic' + (k === f.icon ? ' on' : ''), 'aria-label': k, 'aria-pressed': String(k === f.icon), html: svg(k),
+    onclick: () => { f.icon = k; preview.innerHTML = svg(k); drawIcons(); },
+  })));
+  drawIcons();
+
+  const nameIn = el('input', { type: 'text', class: 'inp', maxlength: '60', value: h?.name || '', autocomplete: 'off', placeholder: 'e.g. Walk' });
+  const descIn = el('input', { type: 'text', class: 'inp', maxlength: '80', value: h?.description || '', autocomplete: 'off', placeholder: 'Optional' });
+  const colors = el('div', { class: 'colors', role: 'radiogroup', 'aria-label': 'Colour' });
+  const drawColors = () => {
+    const list = PALETTE.includes(f.color.toLowerCase()) || !h ? PALETTE : [...PALETTE, h.color];
+    colors.replaceChildren(...list.map((c) => el('button', {
+      type: 'button', class: 'sw' + (c.toLowerCase() === f.color.toLowerCase() ? ' on' : ''), 'aria-label': `Colour ${c}`,
+      vars: { background: c }, onclick: () => { f.color = c; paint(); drawColors(); },
+    })));
+  };
+  drawColors();
+
+  const seg = el('div', { class: 'seg' + (locked ? ' locked' : ''), role: 'radiogroup' }, Object.entries(TYPES).map(([k, label]) =>
     el('label', {}, el('input', { type: 'radio', name: 'type', value: k, checked: f.type === k, disabled: locked, onchange: () => { f.type = k; showType(); } }), label)));
-  const swatches = el('div', { class: 'swatches' });
-  const colorIn = el('input', { type: 'color', value: f.color, 'aria-label': 'Custom colour', oninput: (e) => { f.color = e.target.value; drawSwatches(); } });
-  function drawSwatches() {
-    swatches.replaceChildren(...PALETTE.map((c) => el('button', {
-      type: 'button', class: 'swatch' + (c.toLowerCase() === f.color.toLowerCase() ? ' on' : ''), 'aria-label': `Colour ${c}`,
-      vars: { background: c }, onclick: () => { f.color = c; colorIn.value = c; drawSwatches(); },
-    })), colorIn);
-  }
-  drawSwatches();
-  const targetIn = el('input', { type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: String(f.target) });
-  const unitIn = el('input', { type: 'text', maxlength: '20', value: f.unit, placeholder: 'optional', autocomplete: 'off' });
-  const optsIn = el('textarea', { rows: '5', placeholder: 'One option per line, best first' });
-  optsIn.value = f.options;
+  const typeHint = el('p', { class: 'hint-s' });
+  const targetIn = el('input', { type: 'number', class: 'inp', inputmode: 'decimal', min: '0', step: 'any', value: String(h?.target ?? 1) });
+  const unitIn = el('input', { type: 'text', class: 'inp', maxlength: '20', value: h?.unit || '', placeholder: 'Optional', autocomplete: 'off' });
+  const optsIn = el('textarea', { class: 'inp', rows: '5', placeholder: 'One option per line, best first' });
+  optsIn.value = (h?.options || []).join('\n');
   const numberBox = el('div', { class: 'row2' },
-    el('label', { class: 'field' }, el('span', {}, 'Daily target'), targetIn),
-    el('label', { class: 'field' }, el('span', {}, 'Unit'), unitIn));
-  const scaleBox = el('label', { class: 'field' }, el('span', {}, 'Options, one per line. First = best (darkest), last = palest.'), optsIn);
+    el('div', {}, el('span', { class: 'lbl' }, 'Daily target'), targetIn),
+    el('div', {}, el('span', { class: 'lbl' }, 'Unit'), unitIn));
+  const scaleBox = el('div', {}, el('span', { class: 'lbl' }, 'Options · best first'), optsIn);
   const err = el('p', { class: 'err', role: 'alert' });
   function showType() {
     numberBox.hidden = f.type !== 'number';
     scaleBox.hidden = f.type !== 'scale';
+    typeHint.textContent = locked ? 'The type can’t change once days are logged.'
+      : { check: 'Mark each day you do it.', number: 'Count toward a daily target, like 8 glasses.', scale: 'Pick one option a day. The first is darkest.' }[f.type];
   }
   showType();
 
-  const d = el('dialog', { class: 'modal' });
   const form = el('form', { onsubmit: (e) => { e.preventDefault(); submit(); } },
-    el('div', { class: 'modal-body' },
-      el('h2', {}, isNew ? 'New habit' : 'Edit habit'),
-      el('label', { class: 'field' }, el('span', {}, 'Name'), nameIn),
-      el('div', { class: 'field' }, el('span', {}, 'Type'), seg, locked ? el('p', { class: 'hint' }, 'The type can’t change once days are logged.') : null),
-      el('div', { class: 'field' }, el('span', {}, 'Colour'), swatches),
+    el('div', { class: 'grab' }),
+    el('div', { class: 'sheet-body' },
+      el('div', { class: 'sheet-top' }, roundBtn('x', 'Close', () => d.close()), el('h2', {}, isNew ? 'New habit' : 'Edit habit'), el('span', { style: 'width:44px' })),
+      preview, icons,
+      el('span', { class: 'lbl' }, 'Name'), nameIn,
+      el('span', { class: 'lbl' }, 'Description'), descIn,
+      el('span', { class: 'lbl' }, 'Colour'), colors,
+      el('span', { class: 'lbl' }, 'Tracking'), seg, typeHint,
       numberBox, scaleBox, err,
-      el('div', { class: 'modal-actions' },
-        isNew ? null : el('button', { type: 'button', class: 'btn danger', onclick: async () => { if (await deleteHabit(h)) d.close(); } }, 'Delete'),
-        isNew ? null : el('button', { type: 'button', class: 'btn', onclick: () => { d.close(); setArchived(h, !h.archived); } }, h.archived ? 'Unarchive' : 'Archive'),
-        el('span', { class: 'spacer' }),
-        el('button', { type: 'button', class: 'btn', onclick: () => d.close() }, 'Cancel'),
-        el('button', { type: 'submit', class: 'btn primary' }, 'Save'))));
+      el('button', { type: 'submit', class: 'btn accent wide', style: 'margin-top:20px' }, 'Save'),
+      isNew ? null : el('div', { class: 'textlinks' },
+        el('button', { type: 'button', onclick: () => { d.close(); setArchived(h, !h.archived); } }, h.archived ? 'Unarchive' : 'Archive'),
+        el('button', { type: 'button', class: 'danger', onclick: async () => { if (await deleteHabit(h)) d.close(); } }, 'Delete'))));
   d.append(form);
 
   async function submit() {
     const name = nameIn.value.trim().replace(/\s+/g, ' ');
-    if (!name) return (err.textContent = 'Give the habit a name.');
-    const x = { name, type: f.type, color: f.color };
+    if (!name) { err.textContent = 'Give the habit a name.'; return; }
+    const x = { name, description: descIn.value.trim(), type: f.type, color: f.color, icon: f.icon };
     if (f.type === 'number') {
       const target = Number(targetIn.value);
-      if (!(target > 0)) return (err.textContent = 'The target must be a number above 0.');
+      if (!(target > 0)) { err.textContent = 'The target must be a number above 0.'; return; }
       x.target = target;
       x.unit = unitIn.value.trim();
     }
     if (f.type === 'scale') {
       const opts = [...new Set(optsIn.value.split('\n').map((s) => s.trim()).filter(Boolean))];
-      if (opts.length < 2) return (err.textContent = 'A scale needs at least two options.');
+      if (opts.length < 2) { err.textContent = 'A scale needs at least two options.'; return; }
       x.options = opts;
     }
     if (isNew) {
@@ -761,8 +1180,7 @@ async function offerRename(h, oldOpts, newOpts) {
   const removed = oldOpts.filter((o) => !newOpts.includes(o));
   const added = newOpts.filter((o) => !oldOpts.includes(o));
   if (!removed.length || removed.length !== added.length) return;
-  const used = removed.filter((o) => Object.values(data.entries).some((day) => day[h.id] === o));
-  if (!used.length) return;
+  if (!removed.some((o) => Object.values(data.entries).some((day) => day[h.id] === o))) return;
   const pairs = removed.map((o, i) => [o, added[i]]);
   const ok = await ask(`Update past entries to the new option names?\n\n${pairs.map(([a, b]) => `${a} → ${b}`).join('\n')}`, { ok: 'Update', cancel: 'Keep old values' });
   if (!ok) return;
@@ -827,12 +1245,12 @@ async function copyText(text) {
 }
 
 function showText(title, text) {
-  const ta = el('textarea', { readonly: true, rows: '10' });
+  const ta = el('textarea', { class: 'inp', readonly: true, rows: '10' });
   ta.value = text;
   const d = el('dialog', { class: 'modal' }, el('div', { class: 'modal-body' },
-    el('h2', {}, title), el('p', { class: 'muted small' }, 'Automatic copy was blocked. Select all and copy.'),
-    el('label', { class: 'field' }, ta),
-    el('div', { class: 'modal-actions' }, el('button', { type: 'button', class: 'btn primary', onclick: () => d.close() }, 'Done'))));
+    el('h2', { style: 'font-size:19px' }, title), el('p', { class: 'muted', style: 'margin:6px 0 12px;font-size:14px' }, 'Automatic copy was blocked. Select all and copy.'),
+    ta,
+    el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn accent', onclick: () => d.close() }, 'Done'))));
   openModal(d);
   ta.select();
 }
@@ -851,7 +1269,7 @@ async function downloadBackup() {
   const result = await deliver(`tracker-backup-${todayKey()}.json`, JSON.stringify(data, null, 2), 'application/json');
   if (result === 'cancelled') data.lastBackup = prev;
   save();
-  if (state.tab === 'settings') render();
+  if (state.view === 'settings') render();
 }
 
 // Phones: open the share sheet (Save to Files, AirDrop, Mail). Otherwise, or if sharing isn't possible: a normal download.
@@ -887,9 +1305,7 @@ $('#restore-file').addEventListener('change', async (e) => {
   if (!ok) return;
   data = restored;
   save();
-  state.date = todayKey();
-  state.followToday = true;
-  setTab('today');
+  setView('habits');
   toast('Backup restored.');
 });
 
@@ -898,6 +1314,7 @@ $('#restore-file').addEventListener('change', async (e) => {
 function openModal(d) {
   document.body.append(d);
   d.addEventListener('close', () => d.remove());
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // tap the backdrop to close
   if (d.showModal) d.showModal(); else d.setAttribute('open', '');
 }
 
@@ -906,9 +1323,9 @@ function ask(message, { ok = 'OK', cancel = 'Cancel', danger = false } = {}) {
     let result = false;
     const d = el('dialog', { class: 'modal' }, el('div', { class: 'modal-body' },
       el('p', { class: 'msg' }, message),
-      el('div', { class: 'modal-actions' },
+      el('div', { class: 'actions' },
         cancel ? el('button', { type: 'button', class: 'btn', onclick: () => d.close() }, cancel) : null,
-        el('button', { type: 'button', class: 'btn ' + (danger ? 'danger-fill' : 'primary'), onclick: () => { result = true; d.close(); } }, ok))));
+        el('button', { type: 'button', class: 'btn ' + (danger ? 'danger-fill' : 'accent'), onclick: () => { result = true; d.close(); } }, ok))));
     d.addEventListener('close', () => resolve(result));
     openModal(d);
   });
@@ -924,21 +1341,18 @@ function toast(msg) {
 
 /* ---------- Start ---------- */
 
-document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => {
-  if (b.dataset.tab === 'today' && state.tab === 'today') go(todayKey()); // tapping Today again jumps to today
-  else setTab(b.dataset.tab);
-}));
-
-// Coming back after midnight, or after a long break, shows the current day.
+// Coming back on a new day refreshes the dates.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { state.hiddenAt = Date.now(); return; }
-  const t = todayKey();
-  const longAway = state.hiddenAt && Date.now() - state.hiddenAt > 30 * 60 * 1000;
-  if ((state.followToday || longAway) && state.date !== t && !document.querySelector('dialog[open]')) {
-    state.date = t;
-    state.followToday = true;
-    render();
-  }
+  if (!document.hidden && todayKey() !== state.renderedDay && !document.querySelector('dialog[open]')) render();
+});
+let resizeTimer;
+let lastWidth = document.documentElement.clientWidth;
+addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const w = document.documentElement.clientWidth;
+    if (w !== lastWidth && !document.querySelector('dialog[open]')) { lastWidth = w; render(); }
+  }, 150);
 });
 
 render();
