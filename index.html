@@ -20,14 +20,14 @@
 <style>
 :root {
   --bg: #f3f3f5; --card: #ffffff; --card2: #f0f0f3; --text: #141518; --muted: #6c6f77; --line: #e2e3e7;
-  --accent: #7466f0; --on-accent: #ffffff; --danger: #d43b3b; --dim-a: .15; --sel: rgba(120, 120, 130, .16);
+  --accent: #6c6f77; --on-accent: #ffffff; --danger: #d43b3b; --dim-a: .15; --sel: rgba(120, 120, 130, .16);
   --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 20px rgba(0, 0, 0, .05);
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0d0e10; --card: #16171a; --card2: #1d1e22; --text: #f1f1f3; --muted: #8b8e96; --line: #25272b;
-    --accent: #8b7df7; --danger: #ff7b7b; --dim-a: .17; --sel: rgba(255, 255, 255, .1); --shadow: none;
+    --accent: #c9cbd1; --on-accent: #121316; --danger: #ff7b7b; --dim-a: .17; --sel: rgba(255, 255, 255, .1); --shadow: none;
   }
 }
 * { box-sizing: border-box; }
@@ -99,11 +99,21 @@ main { max-width: 640px; margin: 0 auto; padding: calc(10px + env(safe-area-inse
   border-radius: 24px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--line); cursor: pointer;
   background: linear-gradient(180deg, rgba(var(--c-rgb), .10), rgba(var(--c-rgb), .02) 70%), var(--card); box-shadow: var(--shadow);
 }
-.hhead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.hhead { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .hinfo { flex: 1; min-width: 0; }
+.hline { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .hname { font-weight: 650; font-size: 17px; overflow-wrap: anywhere; line-height: 1.25; }
 .hdesc { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; margin-top: 1px; }
-.hfoot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip.sm { height: 24px; padding: 0 8px; gap: 4px; font-size: 12px; }
+.chip.sm svg { width: 12px; height: 12px; }
+.noteflag { color: var(--muted); display: inline-flex; }
+.noteflag svg { width: 15px; height: 15px; }
+.logwrap { display: flex; align-items: center; gap: 8px; flex: none; }
+.minibtn {
+  width: 38px; height: 38px; flex: none; border-radius: 12px; border: 1px solid var(--line); background: var(--card2);
+  color: var(--muted); display: flex; align-items: center; justify-content: center; padding: 0; touch-action: manipulation;
+}
+.minibtn svg { width: 18px; height: 18px; }
 .logbtn {
   width: 52px; height: 52px; flex: none; border-radius: 16px; padding: 0; position: relative;
   border: 1.5px solid rgba(var(--c-rgb), .45); background: rgba(var(--c-rgb), .10); color: var(--c-deep);
@@ -111,7 +121,7 @@ main { max-width: 640px; margin: 0 auto; padding: calc(10px + env(safe-area-inse
   -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation;
 }
 .logbtn svg { width: 24px; height: 24px; }
-.logbtn .ring { position: absolute; inset: 5px; width: auto; height: auto; }
+.logbtn .ring { position: absolute; top: 50%; left: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; }
 .logbtn .val { font: 700 13px var(--mono); max-width: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: relative; }
 .logbtn.on { background: var(--c); border-color: var(--c); color: var(--ink); }
 .logbtn.fill { background: rgba(var(--c-rgb), var(--a)); border-color: transparent; color: var(--text); }
@@ -270,6 +280,21 @@ textarea.inp { min-height: 96px; resize: vertical; }
 .sw { aspect-ratio: 1; border-radius: 12px; border: 0; padding: 0; }
 .sw.on { outline: 3px solid var(--text); outline-offset: 2px; }
 .err { color: var(--danger); margin-top: 10px; font-size: 14px; }
+.toggle-row {
+  display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 14px; border-radius: 14px;
+  background: var(--card2); border: 1px solid var(--line); cursor: pointer;
+}
+.toggle-row span { flex: 1; font-weight: 600; }
+.switch {
+  -webkit-appearance: none; appearance: none; width: 50px; height: 30px; border-radius: 15px; margin: 0; flex: none;
+  background: var(--line); position: relative; cursor: pointer; transition: background .2s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s;
+}
+.switch:checked { background: var(--c); }
+.switch:checked::after { transform: translateX(20px); }
 .hint-s { font-size: 13px; color: var(--muted); margin-top: 6px; text-align: center; }
 .textlinks { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
 .textlinks button { border: 0; background: none; min-height: 44px; padding: 0 12px; font-weight: 600; color: var(--muted); }
@@ -467,9 +492,9 @@ function normalize(d) {
       color: /^#[0-9a-f]{6}$/i.test(h.color) ? h.color : PALETTE[0],
       icon: ICONS[h.icon] && HABIT_ICONS.includes(h.icon) ? h.icon : 'check',
       description: typeof h.description === 'string' ? h.description : '',
-      order: Number.isFinite(h.order) ? h.order : i, archived: !!h.archived,
+      order: Number.isFinite(h.order) ? h.order : i, archived: !!h.archived, streak: h.streak === true,
     };
-    if (h.type === 'number') { x.target = Number(h.target) > 0 ? Number(h.target) : 1; x.unit = String(h.unit || ''); }
+    if (h.type === 'number') { x.target = Number(h.target) > 0 ? Number(h.target) : null; x.unit = String(h.unit || ''); }
     if (h.type === 'scale') x.options = Array.isArray(h.options) ? h.options.map(String).filter(Boolean) : [];
     out.habits.push(x);
   });
@@ -503,7 +528,9 @@ function load() {
   }
 }
 
+let rev = 0; // bumps on every save so cached values can be recomputed
 function save() {
+  rev++;
   try { localStorage.setItem(KEY, JSON.stringify(data)); }
   catch (e) { toast('Could not save: browser storage is full or blocked.'); }
 }
@@ -569,7 +596,7 @@ function shade(h, v) {
     const n = Number(v);
     if (!Number.isFinite(n)) return null;
     if (n <= 0) return 0;
-    const r = n / (h.target || 1);
+    const r = n / (h.target || maxVal(h)); // no target: compare with the habit's highest day
     return r >= 1 ? 1 : r > 0.5 ? 0.75 : r > 0.25 ? 0.5 : 0.25;
   }
   if (h.type === 'scale') {
@@ -580,13 +607,27 @@ function shade(h, v) {
   }
   return null;
 }
+const maxCache = new Map();
+let maxRev = -1;
+function maxVal(h) {
+  if (maxRev !== rev) { maxCache.clear(); maxRev = rev; }
+  if (!maxCache.has(h.id)) {
+    let m = 0;
+    for (const day of Object.values(data.entries)) { const v = day[h.id]; if (typeof v === 'number' && v > m) m = v; }
+    maxCache.set(h.id, m || 1);
+  }
+  return maxCache.get(h.id);
+}
+const targetText = (h) => (h.target ? `${fmtNum(h.target)}${h.unit ? ' ' + h.unit : ''}` : '');
+const amountText = (h, v) => `${fmtNum(v)}${h.target ? ' / ' + fmtNum(h.target) : ''}${h.unit ? ' ' + h.unit : ''}`;
+
 // Opacity for a level, kept clearly above the dim "nothing logged" fill.
 const alphaOf = (lvl) => (lvl ? +(0.3 + 0.7 * lvl).toFixed(3) : 0);
 
 function isDone(h, v) {
   if (v === undefined) return false;
   if (h.type === 'check') return v === true;
-  if (h.type === 'number') return Number(v) >= h.target;
+  if (h.type === 'number') return h.target ? Number(v) >= h.target : Number(v) > 0;
   return true;
 }
 function streaks(h) {
@@ -605,11 +646,11 @@ function streaks(h) {
 function valueText(h, v) {
   if (v === undefined) return 'nothing logged';
   if (h.type === 'check') return 'done';
-  if (h.type === 'number') return `${fmtNum(v)}${h.unit ? ' ' + h.unit : ''} of ${fmtNum(h.target)}`;
+  if (h.type === 'number') return amountText(h, v);
   return String(v);
 }
 function habitSummary(h) {
-  if (h.type === 'number') return `Count · target ${fmtNum(h.target)}${h.unit ? ' ' + h.unit : ''}`;
+  if (h.type === 'number') return h.target ? `Count · target ${targetText(h)}` : `Count · no target${h.unit ? ' · ' + h.unit : ''}`;
   if (h.type === 'scale') return `Scale · ${(h.options || []).join(', ')}`;
   return 'Yes / No';
 }
@@ -642,8 +683,10 @@ const VIEWS = [['habits', 'Habits', 'view_grid'], ['week', 'Week', 'view_week'],
 function render() {
   state.renderedDay = todayKey();
   const view = $('#view');
-  view.replaceChildren();
+  const y = window.scrollY; // keep the scroll position while the screen is rebuilt
   view.style.cssText = '';
+  view.style.minHeight = view.offsetHeight + 'px';
+  view.replaceChildren();
   if (state.view === 'detail' && !findHabit(state.habitId)) state.view = state.back || 'habits';
   ({ habits: renderHabits, week: renderWeek, settings: renderSettings, detail: renderDetail })[state.view](view);
   const nav = $('nav.switcher');
@@ -652,6 +695,8 @@ function render() {
     type: 'button', role: 'tab', 'aria-selected': String(id === current), html: svg(icon),
     onclick: () => setView(id),
   }, label)));
+  view.style.minHeight = '';
+  window.scrollTo(0, y);
 }
 
 function setView(v) {
@@ -695,23 +740,35 @@ function renderHabits(root) {
     return;
   }
   const weeks = fitWeeks(13, 30);
-  for (const h of hs) root.append(habitCard(h, weeks));
+  // Habits done today move to the bottom; each group keeps the order set in Settings.
+  const done = (h) => isDone(h, getVal(t, h.id));
+  for (const h of [...hs.filter((h) => !done(h)), ...hs.filter(done)]) root.append(habitCard(h, weeks));
 }
 
 function habitCard(h, weeks) {
-  const t = todayKey(), v = getVal(t, h.id), { cur } = streaks(h);
-  const foot = [el('span', { class: 'chip', html: svg('flame'), title: 'Current streak' }, String(cur))];
-  if (h.type === 'number' && v !== undefined) foot.push(el('span', { class: 'chip' }, `${fmtNum(v)} / ${fmtNum(h.target)}${h.unit ? ' ' + h.unit : ''}`));
-  if (getNote(t, h.id)) foot.push(el('span', { class: 'chip', html: svg('note') }, 'Note'));
+  const t = todayKey(), v = getVal(t, h.id);
+  const sub = [h.description, h.type === 'number' && v !== undefined ? amountText(h, v) : ''].filter(Boolean).join(' · ');
+  const controls = [];
+  if (h.type === 'number' && typeof v === 'number' && v > 0) {
+    controls.push(el('button', {
+      type: 'button', class: 'minibtn', 'aria-label': `Take 1 off ${h.name}`, html: svg('minus'),
+      onclick: (e) => { e.stopPropagation(); const n = Math.round((v - 1) * 100) / 100; setVal(t, h.id, n > 0 ? n : undefined); render(); },
+    }));
+  }
+  controls.push(logButton(h, t, v));
   return el('article', {
     class: 'hcard', vars: habitVars(h), tabindex: '0', 'aria-label': `${h.name}. Open details`,
     onclick: () => openDetail(h.id), onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) openDetail(h.id); },
   },
   el('div', { class: 'hhead' }, tile(h),
-    el('div', { class: 'hinfo' }, el('div', { class: 'hname' }, h.name), h.description ? el('div', { class: 'hdesc' }, h.description) : null),
-    logButton(h, t, v)),
-  dotGrid(h, weeks),
-  el('div', { class: 'hfoot' }, foot));
+    el('div', { class: 'hinfo' },
+      el('div', { class: 'hline' },
+        el('span', { class: 'hname' }, h.name),
+        h.streak ? el('span', { class: 'chip sm', html: svg('flame'), title: 'Current streak' }, String(streaks(h).cur)) : null,
+        getNote(t, h.id) ? el('span', { class: 'noteflag', html: svg('note'), title: 'Has a note today' }) : null),
+      sub ? el('div', { class: 'hdesc' }, sub) : null),
+    el('div', { class: 'logwrap' }, controls)),
+  dotGrid(h, weeks));
 }
 
 function ring(frac) {
@@ -727,10 +784,19 @@ function logButton(h, date, v) {
     b.setAttribute('aria-label', `${h.name}: ${v === true ? 'done' : 'not done'}. Hold for options`);
     b.setAttribute('aria-pressed', String(v === true));
   } else if (h.type === 'number') {
-    const n = typeof v === 'number' ? v : 0, frac = Math.min(1, n / h.target);
-    if (frac >= 1) { b.classList.add('on'); b.innerHTML = svg('check'); }
-    else b.innerHTML = ring(frac) + (n > 0 ? `<span class="val">${fmtNum(n)}</span>` : svg('plus'));
-    b.setAttribute('aria-label', `${h.name}: ${fmtNum(n)} of ${fmtNum(h.target)}. Tap to add 1, hold for more`);
+    const n = typeof v === 'number' ? v : 0;
+    if (h.target) {
+      const frac = Math.min(1, n / h.target);
+      if (frac >= 1) { b.classList.add('on'); b.innerHTML = svg('check'); }
+      else b.innerHTML = ring(frac) + (n > 0 ? `<span class="val">${fmtNum(n)}</span>` : svg('plus'));
+    } else if (n > 0) {
+      const a = alphaOf(shade(h, n));
+      b.classList.add('fill');
+      if (a > 0.6) b.classList.add('ink');
+      b.style.setProperty('--a', a);
+      b.innerHTML = `<span class="val">${fmtNum(n)}</span>`;
+    } else b.innerHTML = svg('plus');
+    b.setAttribute('aria-label', `${h.name}: ${amountText(h, n)}. Tap to add 1, hold for more`);
   } else {
     const lvl = shade(h, v);
     if (v !== undefined) {
@@ -769,17 +835,17 @@ function dotCell(h, k, t) {
 /* ---------- Week screen ---------- */
 
 function renderWeek(root) {
-  const t = todayKey(), thisWeek = weekStart(t), ws = state.week || thisWeek;
+  // A rolling 7 days ending today (or ending on an earlier day when stepping back).
+  const t = todayKey(), end = state.week && state.week < t ? state.week : t, ws = shift(end, -6);
   const days = Array.from({ length: 7 }, (_, i) => shift(ws, i));
-  const go = (k) => { state.week = k === thisWeek ? null : k; render(); };
-  root.append(topbar(fmtRange(ws), 'Week'));
+  const go = (k) => { state.week = k >= t ? null : k; render(); };
+  root.append(topbar(fmtRange(ws), end === t ? 'Last 7 days' : '7 days'));
   root.append(el('div', { class: 'wk-nav' },
-    roundBtn('back', 'Previous week', () => go(shift(ws, -7))),
+    roundBtn('back', 'Previous 7 days', () => go(shift(end, -7))),
     el('div', { class: 'grow' }),
-    ws !== thisWeek ? el('button', { type: 'button', class: 'pill', onclick: () => go(thisWeek) }, 'This week') : null,
-    roundBtn('next', 'Next week', () => go(shift(ws, 7))),
+    end !== t ? el('button', { type: 'button', class: 'pill', onclick: () => go(t) }, 'Today') : null,
+    el('button', { type: 'button', class: 'round', 'aria-label': 'Next 7 days', html: svg('next'), disabled: end >= t, onclick: () => go(shift(end, 7)) }),
   ));
-  root.lastChild.lastChild.disabled = ws >= thisWeek;
 
   const hs = activeHabits();
   if (!hs.length) {
@@ -788,7 +854,7 @@ function renderWeek(root) {
     return;
   }
   const card = el('div', { class: 'wk-card' },
-    el('div', { class: 'wk-head', 'aria-hidden': 'true' }, days.map((k, i) => el('span', { class: k === t ? 't' : '' }, DOW[i].slice(0, 2), el('b', {}, pkey(k).getDate())))));
+    el('div', { class: 'wk-head', 'aria-hidden': 'true' }, days.map((k) => el('span', { class: k === t ? 't' : '' }, DOW[(pkey(k).getDay() + 6) % 7].slice(0, 2), el('b', {}, pkey(k).getDate())))));
   for (const h of hs) {
     card.append(el('div', { class: 'wk-row', vars: habitVars(h) },
       el('button', { type: 'button', class: 'wk-name', onclick: () => openDetail(h.id) }, tile(h, 'sm'), el('span', {}, h.name)),
@@ -834,11 +900,16 @@ function renderDetail(root) {
   root.append(el('div', { class: 'panel' }, big));
   requestAnimationFrame(() => { big.scrollLeft = big.scrollWidth; });
 
-  const { cur, best } = streaks(h);
-  root.append(el('div', { class: 'chips' },
-    el('span', { class: 'chip', html: svg('flame') }, `${cur} current`),
-    el('span', { class: 'chip', html: svg('trophy') }, `${best} best`),
-    el('span', { class: 'chip' }, habitSummary(h).split(' · ')[0] + (h.type === 'number' ? ` · ${fmtNum(h.target)}${h.unit ? ' ' + h.unit : ''}/day` : ''))));
+  const days = (n) => `${n} day${n === 1 ? '' : 's'}`;
+  const chips = [];
+  if (h.streak) {
+    const { cur, best } = streaks(h);
+    chips.push(
+      el('span', { class: 'chip', html: svg('flame'), title: 'Days in a row up to today' }, `Streak ${days(cur)}`),
+      el('span', { class: 'chip', html: svg('trophy'), title: 'Your longest run of days in a row' }, `Longest ${days(best)}`));
+  }
+  chips.push(el('span', { class: 'chip' }, h.type === 'number' ? (h.target ? `Count · ${targetText(h)}/day` : 'Count · no target') : habitSummary(h).split(' · ')[0]));
+  root.append(el('div', { class: 'chips' }, chips));
 
   root.append(el('div', { class: 'stats' }, statTiles(h).map(([v, label]) => el('div', { class: 'stat' }, el('b', {}, v), el('span', {}, label)))));
   root.append(monthCal(h));
@@ -977,7 +1048,7 @@ function dayControl(h, date, redraw) {
         el('button', { type: 'button', class: 'round', 'aria-label': 'Decrease', html: svg('minus'), disabled: !(cur > 0), onclick: () => set(Math.max(0, Math.round((cur - 1) * 100) / 100)) }),
         input,
         el('button', { type: 'button', class: 'round', 'aria-label': 'Increase', html: svg('plus'), onclick: () => set(Math.round(((cur || 0) + 1) * 100) / 100) }),
-        el('span', { class: 'of' }, `/ ${fmtNum(h.target)}${h.unit ? ' ' + h.unit : ''}`)),
+        h.target || h.unit ? el('span', { class: 'of' }, h.target ? `/ ${targetText(h)}` : h.unit) : null),
       cur !== undefined ? el('button', { type: 'button', class: 'clear', onclick: () => set(undefined) }, 'Clear this day') : null,
     ];
   }
@@ -1080,7 +1151,7 @@ function editHabit(h) {
   const isNew = !h;
   const locked = !isNew && countDays(h.id) > 0;
   const f = {
-    type: h?.type || 'check', icon: h?.icon || 'check',
+    type: h?.type || 'check', icon: h?.icon || 'check', streak: h?.streak === true,
     color: h?.color || PALETTE[(data.habits.length * 5) % PALETTE.length],
   };
   const d = el('dialog', { class: 'sheet' });
@@ -1110,7 +1181,9 @@ function editHabit(h) {
   const seg = el('div', { class: 'seg' + (locked ? ' locked' : ''), role: 'radiogroup' }, Object.entries(TYPES).map(([k, label]) =>
     el('label', {}, el('input', { type: 'radio', name: 'type', value: k, checked: f.type === k, disabled: locked, onchange: () => { f.type = k; showType(); } }), label)));
   const typeHint = el('p', { class: 'hint-s' });
-  const targetIn = el('input', { type: 'number', class: 'inp', inputmode: 'decimal', min: '0', step: 'any', value: String(h?.target ?? 1) });
+  const targetIn = el('input', { type: 'number', class: 'inp', inputmode: 'decimal', min: '0', step: 'any', value: h?.target ? String(h.target) : '', placeholder: 'None' });
+  const streakRow = el('label', { class: 'toggle-row' }, el('span', {}, 'Show streak'),
+    el('input', { type: 'checkbox', class: 'switch', checked: f.streak, onchange: (e) => { f.streak = e.target.checked; } }));
   const unitIn = el('input', { type: 'text', class: 'inp', maxlength: '20', value: h?.unit || '', placeholder: 'Optional', autocomplete: 'off' });
   const optsIn = el('textarea', { class: 'inp', rows: '5', placeholder: 'One option per line, best first' });
   optsIn.value = (h?.options || []).join('\n');
@@ -1123,7 +1196,7 @@ function editHabit(h) {
     numberBox.hidden = f.type !== 'number';
     scaleBox.hidden = f.type !== 'scale';
     typeHint.textContent = locked ? 'The type can’t change once days are logged.'
-      : { check: 'Mark each day you do it.', number: 'Count toward a daily target, like 8 glasses.', scale: 'Pick one option a day. The first is darkest.' }[f.type];
+      : { check: 'Mark each day you do it.', number: 'Count up each day. A target is optional.', scale: 'Pick one option a day. The first is darkest.' }[f.type];
   }
   showType();
 
@@ -1136,7 +1209,10 @@ function editHabit(h) {
       el('span', { class: 'lbl' }, 'Description'), descIn,
       el('span', { class: 'lbl' }, 'Colour'), colors,
       el('span', { class: 'lbl' }, 'Tracking'), seg, typeHint,
-      numberBox, scaleBox, err,
+      numberBox, scaleBox,
+      el('span', { class: 'lbl' }, 'Streak'), streakRow,
+      el('p', { class: 'hint-s' }, 'Counts the days in a row you complete it.'),
+      err,
       el('button', { type: 'submit', class: 'btn accent wide', style: 'margin-top:20px' }, 'Save'),
       isNew ? null : el('div', { class: 'textlinks' },
         el('button', { type: 'button', onclick: () => { d.close(); setArchived(h, !h.archived); } }, h.archived ? 'Unarchive' : 'Archive'),
@@ -1146,11 +1222,11 @@ function editHabit(h) {
   async function submit() {
     const name = nameIn.value.trim().replace(/\s+/g, ' ');
     if (!name) { err.textContent = 'Give the habit a name.'; return; }
-    const x = { name, description: descIn.value.trim(), type: f.type, color: f.color, icon: f.icon };
+    const x = { name, description: descIn.value.trim(), type: f.type, color: f.color, icon: f.icon, streak: f.streak };
     if (f.type === 'number') {
-      const target = Number(targetIn.value);
-      if (!(target > 0)) { err.textContent = 'The target must be a number above 0.'; return; }
-      x.target = target;
+      const s = targetIn.value.trim(), target = Number(s);
+      if (s !== '' && !(target > 0)) { err.textContent = 'The target must be a number above 0, or left empty.'; return; }
+      x.target = s === '' ? null : target;
       x.unit = unitIn.value.trim();
     }
     if (f.type === 'scale') {
