@@ -67,10 +67,10 @@ main { max-width: 640px; margin: 0 auto; padding: calc(10px + env(safe-area-inse
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0, 0, 0, .22);
 }
 .switcher button {
-  display: flex; align-items: center; gap: 7px; height: 46px; padding: 0 16px; border-radius: 999px; border: 0;
-  background: none; color: var(--muted); font-weight: 600; font-size: 14px;
+  display: flex; align-items: center; justify-content: center; width: 56px; height: 46px; padding: 0; border-radius: 999px; border: 0;
+  background: none; color: var(--muted);
 }
-.switcher button svg { width: 19px; height: 19px; }
+.switcher button svg { width: 21px; height: 21px; }
 .switcher button[aria-selected="true"] { background: var(--sel); color: var(--text); }
 
 /* Habit colour pieces */
@@ -191,23 +191,25 @@ main { max-width: 640px; margin: 0 auto; padding: calc(10px + env(safe-area-inse
 .wk-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .wk-nav .grow { flex: 1; }
 .wk-card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 4px 12px 8px; box-shadow: var(--shadow); }
-.wk-head, .wk-tiles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.wk-head { padding: 10px 0 8px; text-align: center; font: 12px var(--mono); color: var(--muted); }
-.wk-head b { display: block; font-size: 15px; color: var(--text); font-weight: 500; }
+.wk-head, .wk-row { display: grid; grid-template-columns: minmax(88px, 1.6fr) repeat(7, minmax(0, 1fr)); gap: 5px; align-items: center; }
+.wk-head { padding: 10px 0 6px; text-align: center; font: 11px var(--mono); color: var(--muted); }
+.wk-head b { display: block; font-size: 14px; color: var(--text); font-weight: 500; }
 .wk-head .t b { font-weight: 800; }
-.wk-row { padding: 10px 0 8px; border-top: 1px solid var(--line); }
+.wk-row { padding: 7px 0; border-top: 1px solid var(--line); }
 .wk-name {
-  display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; margin-bottom: 8px;
-  border: 0; background: none; padding: 0; text-align: left; max-width: 100%;
+  display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px; line-height: 1.2;
+  border: 0; background: none; padding: 0; text-align: left; min-width: 0;
 }
-.wk-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-name .tile.sm { width: 26px; height: 26px; border-radius: 8px; }
+.wk-name .tile.sm svg { width: 15px; height: 15px; }
+.wk-name span:last-child { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .wt {
-  aspect-ratio: 1; border: 0; border-radius: 12px; padding: 0; position: relative; color: var(--text);
-  background: rgba(var(--c-rgb), var(--dim-a)); font: 700 12px var(--mono);
+  aspect-ratio: 1; border: 0; border-radius: 9px; padding: 0; position: relative; color: var(--text); max-height: 46px;
+  background: rgba(var(--c-rgb), var(--dim-a)); font: 700 11px var(--mono);
   display: flex; align-items: center; justify-content: center; overflow: hidden;
   -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation;
 }
-.wt svg { width: 20px; height: 20px; }
+.wt svg { width: 16px; height: 16px; }
 .wt.v { background: rgba(var(--c-rgb), var(--a)); }
 .wt.ink { color: var(--ink); }
 .wt.z { box-shadow: inset 0 0 0 1.5px rgba(var(--c-rgb), .8); color: var(--c-deep); }
@@ -692,9 +694,9 @@ function render() {
   const nav = $('nav.switcher');
   const current = state.view === 'detail' ? state.back : state.view;
   nav.replaceChildren(...VIEWS.map(([id, label, icon]) => el('button', {
-    type: 'button', role: 'tab', 'aria-selected': String(id === current), html: svg(icon),
+    type: 'button', role: 'tab', 'aria-selected': String(id === current), 'aria-label': label, title: label, html: svg(icon),
     onclick: () => setView(id),
-  }, label)));
+  })));
   view.style.minHeight = '';
   window.scrollTo(0, y);
 }
@@ -741,7 +743,8 @@ function renderHabits(root) {
   }
   const weeks = fitWeeks(13, 30);
   // Habits done today move to the bottom; each group keeps the order set in Settings.
-  const done = (h) => isDone(h, getVal(t, h.id));
+  // Counts without a target never count as finished, so they stay in place.
+  const done = (h) => !(h.type === 'number' && !h.target) && isDone(h, getVal(t, h.id));
   for (const h of [...hs.filter((h) => !done(h)), ...hs.filter(done)]) root.append(habitCard(h, weeks));
 }
 
@@ -854,11 +857,11 @@ function renderWeek(root) {
     return;
   }
   const card = el('div', { class: 'wk-card' },
-    el('div', { class: 'wk-head', 'aria-hidden': 'true' }, days.map((k) => el('span', { class: k === t ? 't' : '' }, DOW[(pkey(k).getDay() + 6) % 7].slice(0, 2), el('b', {}, pkey(k).getDate())))));
+    el('div', { class: 'wk-head', 'aria-hidden': 'true' }, el('span'), days.map((k) => el('span', { class: k === t ? 't' : '' }, DOW[(pkey(k).getDay() + 6) % 7].slice(0, 2), el('b', {}, pkey(k).getDate())))));
   for (const h of hs) {
     card.append(el('div', { class: 'wk-row', vars: habitVars(h) },
       el('button', { type: 'button', class: 'wk-name', onclick: () => openDetail(h.id) }, tile(h, 'sm'), el('span', {}, h.name)),
-      el('div', { class: 'wk-tiles' }, days.map((k) => weekTile(h, k, t)))));
+      days.map((k) => weekTile(h, k, t))));
   }
   root.append(card);
   root.append(el('p', { class: 'hint' }, 'Tap to log · hold to add a note'));
@@ -872,7 +875,10 @@ function weekTile(h, k, t) {
   });
   if (lvl) b.style.setProperty('--a', a);
   if (h.type === 'check' && v === true) b.innerHTML = svg('check');
-  else if (v !== undefined && h.type !== 'check') b.append(el('span', { class: 'tx' }, h.type === 'number' ? fmtNum(v) : String(v)));
+  else if (v !== undefined && h.type !== 'check') {
+    const s = h.type === 'number' ? fmtNum(v) : String(v);
+    if (s.length <= 3) b.append(el('span', { class: 'tx' }, s)); // longer values show as shade only
+  }
   if (note) b.append(el('span', { class: 'nd' }));
   if (k <= t) {
     pressable(b, () => {
