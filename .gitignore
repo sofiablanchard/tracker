@@ -1,0 +1,6 @@
+# Exports and backups contain personal data: never commit them.
+*.csv
+*.tsv
+tracker-*.json
+tracker-backup-*.json
+.DS_Store
