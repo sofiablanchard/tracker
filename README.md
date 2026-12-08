@@ -16,8 +16,17 @@ page with no dependencies, no build step and no server.
 Serve the folder with any static host (for example GitHub Pages) and open it.
 Habits are created inside the app; it starts empty.
 
-Browser storage belongs to one web address on one device. Download a backup
-regularly, and always before moving the app to a different address.
+Add it to your home screen before logging anything:
+
+- **iPhone / iPad:** open the page in Safari, tap Share, choose **Add to Home Screen**, then **Add**.
+- **Android:** open the page in Chrome, open the ⋮ menu, choose **Add to Home screen** or **Install app**.
+
+Then always open it from the home screen icon. The installed app keeps its own
+storage, separate from the browser tab.
+
+Data is stored only on the device. Deleting the app from the home screen, or
+clearing the browser's website data, erases it permanently. Download a backup
+regularly from Settings, and always before moving the app to a different address.
 
 ## Files
 
