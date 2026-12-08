@@ -17,6 +17,9 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <title>Tracker</title>
+<script>
+try { const t = JSON.parse(localStorage.getItem('tracker.v1') || '{}').theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (_) {}
+</script>
 <style>
 :root {
   --bg: #f3f3f5; --card: #ffffff; --card2: #f0f0f3; --text: #141518; --muted: #6c6f77; --line: #e2e3e7;
@@ -25,10 +28,14 @@
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0d0e10; --card: #16171a; --card2: #1d1e22; --text: #f1f1f3; --muted: #8b8e96; --line: #25272b;
     --accent: #c9cbd1; --on-accent: #121316; --danger: #ff7b7b; --dim-a: .17; --sel: rgba(255, 255, 255, .1); --shadow: none;
   }
+}
+:root[data-theme="dark"] {
+    --bg: #0d0e10; --card: #16171a; --card2: #1d1e22; --text: #f1f1f3; --muted: #8b8e96; --line: #25272b;
+    --accent: #c9cbd1; --on-accent: #121316; --danger: #ff7b7b; --dim-a: .17; --sel: rgba(255, 255, 255, .1); --shadow: none;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -91,8 +98,9 @@ main { max-width: 640px; margin: 0 auto; padding: calc(10px + env(safe-area-inse
 }
 .chip svg { width: 14px; height: 14px; }
 @media (prefers-color-scheme: dark) {
-  .tile, .chip, .logbtn, .ic.on, .wt.z, .cd.z { color: var(--c-lite); }
+  :root:not([data-theme="light"]) :is(.tile, .chip, .logbtn, .ic.on, .wt.z, .cd.z) { color: var(--c-lite); }
 }
+:root[data-theme="dark"] :is(.tile, .chip, .logbtn, .ic.on, .wt.z, .cd.z) { color: var(--c-lite); }
 
 /* Habit cards */
 .hcard {
@@ -485,6 +493,7 @@ function normalize(d) {
   if (d.version !== 1) throw new Error(`Unsupported data version: ${d.version}`);
   const out = blank();
   if (typeof d.lastBackup === 'string') out.lastBackup = d.lastBackup;
+  if (d.theme === 'light' || d.theme === 'dark') out.theme = d.theme;
   const seen = new Set();
   d.habits.forEach((h, i) => {
     if (!h || typeof h.id !== 'string' || seen.has(h.id) || !TYPES[h.type]) return;
@@ -1098,6 +1107,12 @@ function renderSettings(root) {
         el('button', { type: 'button', class: 'round', 'aria-label': `Edit ${h.name}`, html: svg('edit'), onclick: () => editHabit(h) }))))));
   }
 
+  root.append(el('span', { class: 'lbl' }, 'Appearance'));
+  const current = data.theme || 'system';
+  root.append(el('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Appearance' },
+    [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([k, label]) => el('label', {},
+      el('input', { type: 'radio', name: 'theme', value: k, checked: current === k, onchange: () => setTheme(k) }), label))));
+
   root.append(el('span', { class: 'lbl' }, 'Data'));
   const lb = data.lastBackup ? new Date(data.lastBackup) : null;
   const age = lb ? Math.floor((Date.now() - lb) / 864e5) : null;
@@ -1113,6 +1128,24 @@ function renderSettings(root) {
   root.append(el('p', { class: 'footnote' },
     `${data.habits.length} habit${data.habits.length === 1 ? '' : 's'} · ${days} day${days === 1 ? '' : 's'} logged. `,
     'Everything is stored only in this browser on this device. Nothing is sent anywhere.'));
+}
+
+function setTheme(t) {
+  if (t === 'system') delete data.theme; else data.theme = t;
+  save();
+  applyTheme();
+}
+
+// System follows the phone; Light or Dark overrides it.
+function applyTheme() {
+  const t = data.theme, root = document.documentElement;
+  if (t) root.dataset.theme = t; else delete root.dataset.theme;
+  root.style.colorScheme = t || 'light dark';
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  metas.forEach((m) => {
+    const dark = t ? t === 'dark' : m.media.includes('dark');
+    m.content = dark ? '#0d0e10' : '#f3f3f5';
+  });
 }
 
 function move(h, dir) {
@@ -1387,6 +1420,7 @@ $('#restore-file').addEventListener('change', async (e) => {
   if (!ok) return;
   data = restored;
   save();
+  applyTheme();
   setView('habits');
   toast('Backup restored.');
 });
@@ -1437,6 +1471,7 @@ addEventListener('resize', () => {
   }, 150);
 });
 
+applyTheme();
 render();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
